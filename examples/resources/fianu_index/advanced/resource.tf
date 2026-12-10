@@ -17,8 +17,8 @@ resource "fianu_index" "sox_repos" {
     combine_with          = "OR"
     kind                  = "write-ahead"
     expressions = [
-      { source = "asset.labels exists scope && asset.labels.scope == 'sox'" },
-      { source = "asset.properties.owner in ['team-payments', 'team-billing', 'team-treasury']" },
+      { source = "$asset.labels.scope.(string) == 'sox'" },
+      { source = "$asset.properties.owner.(string) in ['team-payments', 'team-billing', 'team-treasury']" },
     ]
   }
 }

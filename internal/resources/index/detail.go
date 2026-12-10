@@ -5,7 +5,6 @@ package index
 
 import (
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
-	"github.com/fianulabs/core/v2/external/pkg/cel"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -75,7 +74,7 @@ func detailAttribute() schema.SingleNestedAttribute {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"source": schema.StringAttribute{
-							MarkdownDescription: "CEL expression authored against the asset (e.g., `asset.scm.repository startsWith 'prod-'`). The provider pre-parses to the canonical form the server's validator expects; the raw text is preserved in the displayed CEL.",
+							MarkdownDescription: "Canonical Fianu CEL evaluated against the asset, exactly as the console UI writes it (e.g., `$asset.scm.repository.(string).startsWith('prod-')`). Sent to the server verbatim.",
 							Required:            true,
 						},
 					},
@@ -113,21 +112,8 @@ func applyDetail(e *fianu_entities.Index, d indexDetailModel) {
 	if len(d.Expressions) > 0 {
 		out := make([]fianu_entities.IndexExpressionSource, len(d.Expressions))
 		for i, expr := range d.Expressions {
-			raw := expr.Source.ValueString()
-			parsed, err := cel.ParseExpression(raw)
-			if err != nil {
-				// IndexExpressionSource has no fallback `Expr *string` field
-				// like PolicyAssetGroupExpression — Source is the only slot.
-				// Pass the raw CEL through; the server will surface a
-				// CompileExpression error if it's truly invalid.
-				out[i] = fianu_entities.IndexExpressionSource{Seq: i + 1, Source: raw}
-				continue
-			}
-			out[i] = fianu_entities.IndexExpressionSource{
-				Seq:         i + 1,
-				Source:      parsed,
-				DisplayText: raw,
-			}
+			// Canonical CEL verbatim, same as the UI sends; the server derives the display text.
+			out[i] = fianu_entities.IndexExpressionSource{Seq: i + 1, Source: expr.Source.ValueString()}
 		}
 		e.Detail.Expressions = out
 	}

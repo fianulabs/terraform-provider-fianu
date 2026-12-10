@@ -315,7 +315,7 @@ resource "fianu_gate" "security" {
           criteria = {
             asset = { type = "repository" }
             expressions = [
-              { expression = "asset.scm.repository startsWith 'prod-'" },
+              { expression = "$asset.scm.repository.(string).startsWith('prod-')" },
             ]
           }
           required_controls = ["a868c707-850a-474a-8e66-77a240de4305"]
@@ -348,7 +348,7 @@ resource "fianu_gate" "security" {
               protection_level = "check"
               asset            = { type = "repository" }
               expressions = [
-                { expression = "asset.scm.repository startsWith 'staging-' || asset.scm.repository startsWith 'preview-'" },
+                { expression = "$asset.scm.repository.(string).startsWith('staging-') || $asset.scm.repository.(string).startsWith('preview-')" },
               ]
             },
           ]

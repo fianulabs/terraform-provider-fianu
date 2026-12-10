@@ -185,7 +185,7 @@ resource "fianu_policy" "criteria" {
         criteria = {
           asset = { type = "repository" }
           expressions = [
-            { expression = "asset.scm.repository startsWith 'prod-'" },
+            { expression = "$asset.scm.repository.(string).startsWith('prod-')" },
           ]
         }
         policy = jsonencode({ required = true })
@@ -213,20 +213,13 @@ resource "fianu_policy" "criteria" {
 	if len(crit.Expressions) != 1 {
 		t.Fatalf("expected 1 expression, got %d", len(crit.Expressions))
 	}
-	raw := "asset.scm.repository startsWith 'prod-'"
-	// ExprDisplay carries the raw user CEL; ExprSource carries the parsed
-	// canonical form (with $ prefix + .(type) casts) the server validator
-	// expects to compile.
-	if got := crit.Expressions[0].ExprDisplay; got != raw {
-		t.Errorf("ExprDisplay = %q, want %q", got, raw)
-	}
-	if got := crit.Expressions[0].ExprSource; got == "" {
-		t.Error("ExprSource is empty — provider should have populated it via cel.ParseExpression")
-	} else if got == raw {
-		t.Errorf("ExprSource = %q, expected the *parsed* canonical form (with $ prefix), got the raw form", got)
+	// Canonical CEL goes to the wire verbatim, as the console UI sends it.
+	want := "$asset.scm.repository.(string).startsWith('prod-')"
+	if got := crit.Expressions[0]; got.ExprSource != want || got.ExprDisplay != "" {
+		t.Errorf("expression = %+v, want exprSource %q verbatim and no exprDisplay", got, want)
 	}
 	if crit.Expressions[0].Expr != nil {
-		t.Errorf("Expr should be nil (provider populates ExprSource instead), got %q", *crit.Expressions[0].Expr)
+		t.Errorf("Expr should be nil (provider sets ExprSource), got %q", *crit.Expressions[0].Expr)
 	}
 }
 
@@ -320,7 +313,7 @@ resource "fianu_policy" "bad" {
     control = { path = "test.control.basic" }
     variations = [{
       criteria = {
-        expressions = [{ expression = "asset.scm.repository startsWith 'prod-'" }]
+        expressions = [{ expression = "$asset.scm.repository.(string).startsWith('prod-')" }]
       }
       policy = jsonencode({ required = true })
     }]
@@ -342,7 +335,7 @@ resource "fianu_policy" "bad" {
     variations = [{
       criteria = {
         asset = { type = "repository" }
-        expressions = [{ expression = "asset.scm.repository startsWith 'prod-'" }]
+        expressions = [{ expression = "$asset.scm.repository.(string).startsWith('prod-')" }]
         indexes = [{ path = "f.idx.foo" }]
       }
       policy = jsonencode({ required = true })

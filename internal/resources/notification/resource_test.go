@@ -72,8 +72,8 @@ resource "fianu_notification" "blocking" {
 
 // TestAccFianuNotification_FullSpec exercises every knob and asserts the
 // deserialized NotificationConfig on the wire — including that `rules` came
-// through as a PolicyAssetGroup with the CEL pre-parsed into ExprSource, which
-// is what the server's validator compiles.
+// through as a PolicyAssetGroup with the CEL verbatim in ExprSource, which is
+// what the server's validator compiles.
 func TestAccFianuNotification_FullSpec(t *testing.T) {
 	stub := newPodStub(t)
 	defer stub.server.Close()
@@ -120,9 +120,7 @@ func TestAccFianuNotification_FullSpec(t *testing.T) {
 	if len(cfg.Rules.Expressions) != 1 {
 		t.Fatalf("expected 1 rules expression, got %d", len(cfg.Rules.Expressions))
 	}
-	// The provider pre-parses CEL into the canonical form the server compiles;
-	// shipping only the raw string would fail server-side validation.
-	if cfg.Rules.Expressions[0].ExprSource == "" {
+	if cfg.Rules.Expressions[0].ExprSource != "$asset.scm.repository.(string).startsWith('prod-')" {
 		t.Errorf("rules.expressions[0].exprSource is empty; raw=%+v", cfg.Rules.Expressions[0])
 	}
 
@@ -165,7 +163,7 @@ resource "fianu_notification" "sast_failures" {
   rules = {
     asset = { type = "repository" }
     expressions = [
-      { expression = "asset.scm.repository startsWith 'prod-'" },
+      { expression = "$asset.scm.repository.(string).startsWith('prod-')" },
     ]
   }
 

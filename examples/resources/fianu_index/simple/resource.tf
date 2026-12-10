@@ -8,7 +8,7 @@ resource "fianu_index" "prod_repos" {
   detail = {
     asset_type = "repository"
     expressions = [
-      { source = "asset.scm.repository startsWith 'prod-'" },
+      { source = "$asset.scm.repository.(string).startsWith('prod-')" },
     ]
   }
 }

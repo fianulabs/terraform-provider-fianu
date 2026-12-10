@@ -8,7 +8,6 @@ import (
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
-	"github.com/fianulabs/core/v2/external/pkg/cel"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -91,7 +90,7 @@ func CriteriaShapeAttributes() map[string]schema.Attribute {
 			NestedObject: schema.NestedAttributeObject{
 				Attributes: map[string]schema.Attribute{
 					"expression": schema.StringAttribute{
-						MarkdownDescription: "CEL expression evaluated against the asset (e.g., `asset.name startsWith 'prod-'`).",
+						MarkdownDescription: "Canonical Fianu CEL evaluated against the asset, exactly as the console UI writes it (e.g., `$asset.name.(string).startsWith('prod-')`). Sent to the server verbatim.",
 						Required:            true,
 					},
 				},
@@ -168,26 +167,10 @@ func AssetGroup(asset *CriteriaAssetModel, exprs []ExpressionModel, indexes []Cr
 	}
 
 	for i, e := range exprs {
-		raw := e.Expression.ValueString()
-		// Pre-parse the user's pretty CEL into the canonical CEL form the
-		// server's validator expects. The validator at
-		// core/pkg/policies/service.go::validateCELExpressions runs
-		// cel.CompileExpression on ExprSource, which requires the canonical
-		// form (with $ prefixes + .(type) casts), not raw.
-		parsed, err := cel.ParseExpression(raw)
-		if err != nil {
-			// Fall back to the raw form. Server-side Prepare will retry the
-			// parse if Expr is set and ExprSource/Display are both empty;
-			// that's the best we can do without failing the deploy on a
-			// string we couldn't parse.
-			rawCopy := raw
-			g.Expressions = append(g.Expressions, fianu_entities.PolicyAssetGroupExpression{Seq: i + 1, Expr: &rawCopy})
-			continue
-		}
+		// Canonical CEL verbatim, same as the UI sends; the server derives the display text.
 		g.Expressions = append(g.Expressions, fianu_entities.PolicyAssetGroupExpression{
-			Seq:         i + 1,
-			ExprSource:  parsed,
-			ExprDisplay: raw,
+			Seq:        i + 1,
+			ExprSource: e.Expression.ValueString(),
 		})
 	}
 

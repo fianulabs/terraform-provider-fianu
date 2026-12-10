@@ -1,8 +1,7 @@
 # Advanced policy: per-variation CEL criteria with per-criteria asset
-# binding. Three tiers split the asset population by repo metadata. CEL
-# syntax matches the form the Fianu Console accepts in the UI — the
-# server parses each `expression` string through external/pkg/cel.ParseExpression
-# on deploy.
+# binding. Three tiers split the asset population by repo metadata. Each
+# `expression` is canonical Fianu CEL, exactly as the Console UI writes it,
+# and is sent to the server verbatim.
 #
 # Variations evaluate top-down; the first matching variation wins.
 #
@@ -31,7 +30,7 @@ resource "fianu_policy" "iac_scan_tiered" {
         criteria = {
           asset = { type = "repository" }
           expressions = [
-            { expression = "asset.labels exists tier && asset.labels.tier == 'prod' && asset.properties.owner == 'team-payments' && asset.scm.repository not matches '(?i).*(ios|android|appco).*'" },
+            { expression = "$asset.labels.tier.(string) == 'prod' && $asset.properties.owner.(string) == 'team-payments' && !$asset.scm.repository.(string).matches('(?i).*(ios|android|appco).*')" },
           ]
         }
         policy = jsonencode({
@@ -51,7 +50,7 @@ resource "fianu_policy" "iac_scan_tiered" {
         criteria = {
           asset = { type = "repository" }
           expressions = [
-            { expression = "asset.scm.repository matches '^my-org/payments-.+' && (asset.identifier startsWith 'preview-' || asset.identifier startsWith 'staging-')" },
+            { expression = "$asset.scm.repository.(string).matches('^my-org/payments-.+') && ($asset.identifier.(string).startsWith('preview-') || $asset.identifier.(string).startsWith('staging-'))" },
           ]
         }
         policy = jsonencode({

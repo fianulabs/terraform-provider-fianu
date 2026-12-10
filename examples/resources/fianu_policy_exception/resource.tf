@@ -54,7 +54,7 @@ resource "fianu_policy_exception" "legacy_repos" {
         criteria = {
           asset = { type = "repository" }
           expressions = [
-            { expression = "asset.scm.repository startsWith 'legacy-'" },
+            { expression = "$asset.scm.repository.(string).startsWith('legacy-')" },
           ]
         }
 

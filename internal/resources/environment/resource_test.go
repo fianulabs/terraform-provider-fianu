@@ -79,8 +79,7 @@ resource "fianu_environment" "dev" {
 `
 
 // TestAccFianuEnvironment_WithMatching asserts the CEL matcher reaches the
-// wire in the canonical form the server compiles — the same pre-parse the
-// policy and gate resources rely on.
+// wire verbatim in exprSource.
 func TestAccFianuEnvironment_WithMatching(t *testing.T) {
 	stub := newEnvironmentStub(t)
 	defer stub.server.Close()
@@ -110,8 +109,8 @@ func TestAccFianuEnvironment_WithMatching(t *testing.T) {
 	if len(got.Detail.Matching.Expressions) != 1 {
 		t.Fatalf("expected 1 matching expression, got %d", len(got.Detail.Matching.Expressions))
 	}
-	if got.Detail.Matching.Expressions[0].ExprSource == "" {
-		t.Errorf("matching expression was not pre-parsed into exprSource: %+v", got.Detail.Matching.Expressions[0])
+	if got.Detail.Matching.Expressions[0].ExprSource != "$asset.scm.repository.(string).startsWith('prod-')" {
+		t.Errorf("matching expression did not reach exprSource verbatim: %+v", got.Detail.Matching.Expressions[0])
 	}
 	if len(got.Detail.Documentation) != 1 || got.Detail.Documentation[0].Title != "Runbook" {
 		t.Errorf("documentation = %+v", got.Detail.Documentation)
@@ -135,7 +134,7 @@ resource "fianu_environment" "prod" {
     matching = {
       asset = { type = "repository" }
       expressions = [
-        { expression = "asset.scm.repository startsWith 'prod-'" },
+        { expression = "$asset.scm.repository.(string).startsWith('prod-')" },
       ]
     }
   }

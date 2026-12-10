@@ -80,7 +80,7 @@ resource "fianu_index" "example" {
   detail = {
     asset_type = "repository"
     expressions = [
-      { source = "asset.scm.repository startsWith 'prod-'" },
+      { source = "$asset.scm.repository.(string).startsWith('prod-')" },
     ]
   }
 }
@@ -135,9 +135,6 @@ func TestAccFianuIndex_FullSpec(t *testing.T) {
 		if expr.Source == "" {
 			t.Errorf("expressions[%d].source is empty", i)
 		}
-		if expr.DisplayText == "" {
-			t.Errorf("expressions[%d].displayText is empty (provider should preserve raw CEL)", i)
-		}
 	}
 }
 
@@ -155,8 +152,8 @@ resource "fianu_index" "full" {
     combine_with          = "OR"
     kind                  = "write-ahead"
     expressions = [
-      { source = "asset.scm.repository startsWith 'prod-'" },
-      { source = "asset.scm.repository endsWith '-sox'" },
+      { source = "$asset.scm.repository.(string).startsWith('prod-')" },
+      { source = "$asset.scm.repository.(string).endsWith('-sox')" },
     ]
   }
 }
@@ -184,7 +181,7 @@ resource "fianu_index" "upd" {
   detail = {
     asset_type = "repository"
     expressions = [
-      { source = "asset.scm.repository startsWith 'old-'" },
+      { source = "$asset.scm.repository.(string).startsWith('old-')" },
     ]
   }
 }
@@ -197,7 +194,7 @@ resource "fianu_index" "upd" {
   detail = {
     asset_type = "repository"
     expressions = [
-      { source = "asset.scm.repository startsWith 'new-'" },
+      { source = "$asset.scm.repository.(string).startsWith('new-')" },
     ]
   }
 }
@@ -227,7 +224,7 @@ resource "fianu_index" "upd" {
 	if len(captured.Detail.Expressions) != 1 {
 		t.Fatalf("expected 1 expression after update, got %d", len(captured.Detail.Expressions))
 	}
-	if got := captured.Detail.Expressions[0].DisplayText; got != "asset.scm.repository startsWith 'new-'" {
+	if got := captured.Detail.Expressions[0].Source; got != "$asset.scm.repository.(string).startsWith('new-')" {
 		t.Errorf("expression after update = %q", got)
 	}
 }
@@ -252,7 +249,7 @@ resource "fianu_index" "imp" {
   detail = {
     asset_type = "repository"
     expressions = [
-      { source = "asset.scm.repository startsWith 'prod-'" },
+      { source = "$asset.scm.repository.(string).startsWith('prod-')" },
     ]
   }
 }
@@ -285,13 +282,12 @@ resource "fianu_index" "imp" {
 	})
 }
 
-// TestAccFianuIndex_ExpressionPreParse regresses the index analogue of the
-// policy CEL pre-parse contract: IndexExpressionSource.Source must carry the
-// canonical parsed form (with $ prefix + .(type) casts); DisplayText carries
-// the user's raw text. There's no Expr fallback field on
-// IndexExpressionSource, so a successful parse is the only path that produces
-// a server-acceptable payload.
-func TestAccFianuIndex_ExpressionPreParse(t *testing.T) {
+// TestAccFianuIndex_ExpressionVerbatim pins that index CEL reaches the wire
+// byte-for-byte, as the console UI sends it. The provider used to rewrite it
+// through cel.ParseExpression, which mangled canonical `.exists(...)` CEL
+// into `..exists(v, v.matches('...'))` and the server rejected it with
+// "expression compilation failed".
+func TestAccFianuIndex_ExpressionVerbatim(t *testing.T) {
 	stub := newIndexStub(t)
 	defer stub.server.Close()
 
@@ -301,13 +297,14 @@ func TestAccFianuIndex_ExpressionPreParse(t *testing.T) {
 
 	cfg := `
 provider "fianu" {}
-resource "fianu_index" "preparse" {
-  path = "test.index.preparse"
-  name = "Pre-Parse Test"
+resource "fianu_index" "verbatim" {
+  path = "test.index.verbatim"
+  name = "Verbatim Test"
   detail = {
-    asset_type = "repository"
+    asset_type            = "repository"
+    dependent_asset_types = ["application"]
     expressions = [
-      { source = "asset.scm.repository startsWith 'prod-'" },
+      { source = "$application.properties.application_exposure.(list_string).exists(v, v in ['Internet-Facing'])" },
     ]
   }
 }
@@ -324,16 +321,9 @@ resource "fianu_index" "preparse" {
 	if len(captured.Detail.Expressions) != 1 {
 		t.Fatalf("expected 1 expression, got %d", len(captured.Detail.Expressions))
 	}
-	raw := "asset.scm.repository startsWith 'prod-'"
-	expr := captured.Detail.Expressions[0]
-	if expr.DisplayText != raw {
-		t.Errorf("displayText = %q, want %q", expr.DisplayText, raw)
-	}
-	if expr.Source == "" {
-		t.Error("source is empty — provider should have populated it via cel.ParseExpression")
-	}
-	if expr.Source == raw {
-		t.Errorf("source = %q, expected the *parsed* canonical form (with $ prefix), got the raw form", expr.Source)
+	want := "$application.properties.application_exposure.(list_string).exists(v, v in ['Internet-Facing'])"
+	if got := captured.Detail.Expressions[0]; got.Source != want || got.DisplayText != "" {
+		t.Errorf("expression = %+v, want source %q verbatim and no displayText", got, want)
 	}
 }
 

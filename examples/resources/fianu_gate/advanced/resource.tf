@@ -33,7 +33,7 @@ resource "fianu_gate" "tiered_security" {
         {
           criteria = {
             expressions = [
-              { expression = "asset.properties.owner == 'team-payments'" },
+              { expression = "$asset.properties.owner.(string) == 'team-payments'" },
             ]
           }
           required_controls = [
@@ -46,7 +46,7 @@ resource "fianu_gate" "tiered_security" {
         {
           criteria = {
             expressions = [
-              { expression = "asset.scm.repository startsWith 'staging-'" },
+              { expression = "$asset.scm.repository.(string).startsWith('staging-')" },
             ]
           }
           required_controls = ["unit.tests.pytest"]
@@ -92,7 +92,7 @@ resource "fianu_gate" "tiered_security" {
               protection_level = "check"
               asset            = { type = "repository" }
               expressions = [
-                { expression = "asset.scm.repository startsWith 'staging-' || asset.scm.repository startsWith 'preview-'" },
+                { expression = "$asset.scm.repository.(string).startsWith('staging-') || $asset.scm.repository.(string).startsWith('preview-')" },
               ]
             },
           ]

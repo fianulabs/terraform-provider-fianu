@@ -11,7 +11,7 @@ resource "fianu_environment" "production" {
     matching = {
       asset = { type = "repository" }
       expressions = [
-        { expression = "deployment.environment == 'production'" },
+        { expression = "$asset.properties.environment.(string) == 'production'" },
       ]
     }
   }

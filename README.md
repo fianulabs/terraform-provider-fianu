@@ -106,7 +106,7 @@ resource "fianu_notification" "sast_failures" {
 
   rules = {
     asset       = { type = "repository" }
-    expressions = [{ expression = "asset.scm.repository startsWith 'prod-'" }]
+    expressions = [{ expression = "$asset.scm.repository.(string).startsWith('prod-')" }]
   }
 }
 ```

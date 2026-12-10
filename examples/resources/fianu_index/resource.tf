@@ -6,8 +6,8 @@ resource "fianu_index" "prod_repos" {
     description = "All repositories tagged tier=prod, owned by an engineering team."
     asset_type  = "repository"
     expressions = [
-      { source = "asset.labels exists tier && asset.labels.tier == 'prod'" },
-      { source = "asset.properties.owner startsWith 'team-'" },
+      { source = "$asset.labels.tier.(string) == 'prod'" },
+      { source = "$asset.properties.owner.(string).startsWith('team-')" },
     ]
   }
 }

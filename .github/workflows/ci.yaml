@@ -36,7 +36,7 @@ jobs:
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           # PR CI only reads. A read-only token cannot use the App's merge bypass.
-          repositories: terraform-provider-fianu,core
+          repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
@@ -83,7 +83,7 @@ jobs:
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           # PR CI only reads. A read-only token cannot use the App's merge bypass.
-          repositories: terraform-provider-fianu,core
+          repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
@@ -124,7 +124,7 @@ jobs:
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           # PR CI only reads. A read-only token cannot use the App's merge bypass.
-          repositories: terraform-provider-fianu,core
+          repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
@@ -173,7 +173,7 @@ jobs:
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           # PR CI only reads. A read-only token cannot use the App's merge bypass.
-          repositories: terraform-provider-fianu,core
+          repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
@@ -225,7 +225,7 @@ jobs:
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           # PR CI only reads. A read-only token cannot use the App's merge bypass.
-          repositories: terraform-provider-fianu,core
+          repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
       - name: Checkout

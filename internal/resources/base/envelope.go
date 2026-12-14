@@ -68,12 +68,18 @@ func EnvelopeAttributes() map[string]schema.Attribute {
 			MarkdownDescription: "Human-readable entity key (slug). Immutable — changing this forces replacement.",
 			Required:            true,
 			PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
-			Validators:          []validator.String{stringvalidator.LengthBetween(1, 255)},
+			Validators: []validator.String{
+				// provider-logic: M1
+				stringvalidator.LengthBetween(1, 255),
+			},
 		},
 		"name": schema.StringAttribute{
 			MarkdownDescription: "Display name of the entity.",
 			Required:            true,
-			Validators:          []validator.String{stringvalidator.LengthBetween(1, 255)},
+			Validators: []validator.String{
+				// provider-logic: M1
+				stringvalidator.LengthBetween(1, 255),
+			},
 		},
 		"metadata": schema.MapAttribute{
 			MarkdownDescription: "Free-form key/value metadata. Server may augment with creator/timestamps.",

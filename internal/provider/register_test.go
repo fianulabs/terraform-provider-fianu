@@ -18,27 +18,31 @@ import (
 
 const corePrefix = "github.com/fianulabs/core/"
 
+// ruleMethods are methods that hold provider-side validation, defaults or plan logic.
+var ruleMethods = regexp.MustCompile(`^(ValidateConfig|ModifyPlan|Validate(String|Object|List|Int64|Float64|Bool|Map|Set|Number|Dynamic))$`)
+
 var (
 	registerRow = regexp.MustCompile(`(?m)^\| \*\*([A-Z][0-9]+)\*\* \|[^|]*\| ([^|]*)\|`)
 	markerRe    = regexp.MustCompile(`^//\s*provider-logic:\s*(\S+)\s*$`)
 	versionElem = regexp.MustCompile(`^v[0-9]+$`)
 )
 
-// TestValidatorsComeFromCore fails on provider-only validation that the
-// register in docs/provider-logic.md does not list as Keep. It flags a
-// stringvalidator.OneOf with a string literal or a spread that never touches
-// a core package, and every ValidateConfig method. Each needs a
-// `// provider-logic: <ID>` comment on the line above.
+// TestValidatorsComeFromCore fails on provider-side rules that the register in
+// docs/provider-logic.md does not list. It flags every call into a
+// terraform-plugin-framework-validators package or a schema default package
+// with an argument that does not refer to a core package, and every
+// ValidateConfig, ModifyPlan or Validate<Type> method. Each needs a
+// `// provider-logic: <ID>` comment on the line above, naming a register row.
 func TestValidatorsComeFromCore(t *testing.T) {
 	raw, err := os.ReadFile("../../docs/provider-logic.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	keep := map[string]bool{}
+	rows := map[string]bool{}
 	for _, m := range registerRow.FindAllStringSubmatch(string(raw), -1) {
-		keep[m[1]] = strings.HasPrefix(strings.TrimSpace(m[2]), "Keep")
+		rows[m[1]] = true
 	}
-	if len(keep) == 0 {
+	if len(rows) == 0 {
 		t.Fatal("docs/provider-logic.md has no `| **<ID>** |` rows")
 	}
 
@@ -61,8 +65,8 @@ func TestValidatorsComeFromCore(t *testing.T) {
 				}
 				pos := fset.Position(c.Pos())
 				markers[pos.Line] = m[1]
-				if isKeep, ok := keep[m[1]]; !ok || !isKeep {
-					t.Errorf("%s: marker %s is not a Keep entry in docs/provider-logic.md", pos, m[1])
+				if !rows[m[1]] {
+					t.Errorf("%s: marker %s is not a row in docs/provider-logic.md", pos, m[1])
 				}
 			}
 		}
@@ -73,16 +77,16 @@ func TestValidatorsComeFromCore(t *testing.T) {
 			}
 		}
 
-		core := coreImportNames(f)
+		core, rules := importNames(f)
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.FuncDecl:
-				if n.Recv != nil && n.Name.Name == "ValidateConfig" {
-					need(n, "ValidateConfig method")
+				if n.Recv != nil && ruleMethods.MatchString(n.Name.Name) {
+					need(n, n.Name.Name+" method")
 				}
 			case *ast.CallExpr:
-				if isOneOf(n) && handTyped(n, core) {
-					need(n, "hand-typed stringvalidator.OneOf")
+				if name, ok := ruleCall(n, rules); ok && !wrapper(n, rules) && !fromCore(n, core) {
+					need(n, name+" with an argument that is not from core")
 				}
 			}
 			return true
@@ -94,22 +98,56 @@ func TestValidatorsComeFromCore(t *testing.T) {
 	}
 }
 
-func isOneOf(c *ast.CallExpr) bool {
+// ruleCall reports whether c calls a function of a validator or default
+// package, and returns its name, such as "int64validator.Between".
+func ruleCall(c *ast.CallExpr, rules map[string]bool) (string, bool) {
 	sel, ok := c.Fun.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "OneOf" {
-		return false
+	if !ok {
+		return "", false
 	}
 	x, ok := sel.X.(*ast.Ident)
-	return ok && x.Name == "stringvalidator"
+	if !ok || !rules[x.Name] {
+		return "", false
+	}
+	return x.Name + "." + sel.Sel.Name, true
 }
 
-func handTyped(c *ast.CallExpr, core map[string]bool) bool {
+// wrapper reports whether every argument of c is itself a rule call, such as
+// listvalidator.ValueStringsAre(stringvalidator.OneOf(...)). The inner calls
+// are checked on their own.
+func wrapper(c *ast.CallExpr, rules map[string]bool) bool {
 	for _, a := range c.Args {
-		if lit, ok := a.(*ast.BasicLit); ok && lit.Kind == token.STRING {
-			return true
+		inner, ok := a.(*ast.CallExpr)
+		if !ok {
+			return false
+		}
+		if _, ok := ruleCall(inner, rules); !ok {
+			return false
 		}
 	}
-	return c.Ellipsis.IsValid() && !refersTo(c.Args[len(c.Args)-1], core)
+	return true
+}
+
+// fromCore reports whether every argument of c refers to a core package and
+// holds no literal, so append([]string{"x"}, core...) is not from core.
+func fromCore(c *ast.CallExpr, core map[string]bool) bool {
+	for _, a := range c.Args {
+		if !refersTo(a, core) || hasLiteral(a) {
+			return false
+		}
+	}
+	return true
+}
+
+func hasLiteral(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if _, ok := n.(*ast.BasicLit); ok {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // refersTo reports whether e selects anything from one of the named packages.
@@ -126,16 +164,24 @@ func refersTo(e ast.Expr, pkgs map[string]bool) bool {
 	return found
 }
 
-// coreImportNames returns the local names of the file's core imports.
-func coreImportNames(f *ast.File) map[string]bool {
-	out := map[string]bool{}
+// importNames returns the local names of the file's core imports, and of its
+// validator and schema default imports.
+func importNames(f *ast.File) (core, rules map[string]bool) {
+	core, rules = map[string]bool{}, map[string]bool{}
 	for _, imp := range f.Imports {
 		p, _ := strconv.Unquote(imp.Path.Value)
-		if !strings.HasPrefix(p, corePrefix) {
+		var into map[string]bool
+		switch {
+		case strings.HasPrefix(p, corePrefix):
+			into = core
+		case strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework-validators/"),
+			strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework/resource/schema/") && strings.HasSuffix(p, "default"):
+			into = rules
+		default:
 			continue
 		}
 		if imp.Name != nil {
-			out[imp.Name.Name] = true
+			into[imp.Name.Name] = true
 			continue
 		}
 		// shortcut: guesses the package name from the path; give the import an alias if the guess is wrong.
@@ -144,7 +190,7 @@ func coreImportNames(f *ast.File) map[string]bool {
 		if versionElem.MatchString(name) {
 			name = elems[len(elems)-2]
 		}
-		out[name] = true
+		into[name] = true
 	}
-	return out
+	return core, rules
 }

@@ -388,38 +388,6 @@ resource "fianu_form" "review" {
 }
 `
 
-// TestAccFianuForm_RejectsEmptyElements pins the list-size validator.
-// Form.Validate returns "form must have at least one element", but only after
-// the round trip; catching it at plan time keeps the error on the right line.
-func TestAccFianuForm_RejectsEmptyElements(t *testing.T) {
-	stub := newFormStub(t)
-	defer stub.server.Close()
-	setEnv(t, stub)
-
-	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: protoV6Factories(),
-		Steps: []resource.TestStep{
-			{
-				Config:      testAccConfigFormNoElements,
-				ExpectError: regexp.MustCompile(`list must contain at least 1 element`),
-			},
-		},
-	})
-}
-
-const testAccConfigFormNoElements = `
-provider "fianu" {}
-
-resource "fianu_form" "review" {
-  path = "test.form.review"
-  name = "Change Review"
-
-  detail = {
-    elements = []
-  }
-}
-`
-
 func setEnv(t *testing.T, stub *formStub) {
 	t.Helper()
 	t.Setenv("TF_ACC", "1")

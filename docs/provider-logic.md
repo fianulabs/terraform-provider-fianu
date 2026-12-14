@@ -6,16 +6,18 @@ Each row has a disposition:
 
 - **Keep**: the rule is Terraform-specific. The provider maintains it permanently.
 - **Delete**: the rule belongs to core. The reason column names the task that removes it.
+- **Move to core**: the rule belongs to core, but core does not check it yet. The provider keeps it until core does, then deletes it.
 
 ## How the register is enforced
 
-`TestValidatorsComeFromCore` in `internal/provider/register_test.go` parses every non-test `.go` file under `internal/`. It fails on these sites unless the line above holds `// provider-logic: <ID>`, and `<ID>` is a Keep row in this file:
+`TestValidatorsComeFromCore` in `internal/provider/register_test.go` parses every non-test `.go` file under `internal/`. It fails on these sites unless the line above holds `// provider-logic: <ID>`, and `<ID>` is a row in this file:
 
-- A `stringvalidator.OneOf` call with a string-literal argument.
-- A `stringvalidator.OneOf` call that spreads a list built without a core package.
-- A `ValidateConfig` method.
+- A call into a `terraform-plugin-framework-validators` package or a schema default package, such as `stringvalidator.OneOf`, `int64validator.Between`, or `booldefault.StaticBool`, when an argument does not refer to a core package or holds a literal. A call whose arguments are all such calls, such as `listvalidator.ValueStringsAre(...)`, is checked through its inner calls.
+- A `ValidateConfig`, `ModifyPlan`, or `Validate<Type>` method, such as a custom `ValidateObject`.
 
-The test also fails when any `// provider-logic:` marker names an ID that is missing or not Keep.
+The test also fails when any `// provider-logic:` marker names an ID that is not a row.
+
+The test cannot see a rule built only from core values that still narrows core, such as a `OneOf` that lists 7 of core's 10 constants. Mark those sites by hand.
 
 To keep a new rule, add a row here, then add the marker. To use an enum, pass core's typed constants or core's list function to `OneOf`. When the core field is a plain `string`, add no validator. The server validates.
 
@@ -38,6 +40,8 @@ To keep a new rule, add a row here, then add the marker. To use an enum, pass co
 | **K12** | Terraform Registry ingestion: a release reaches the Registry only through the Registry's repo webhook | Keep, manual | On 2026-12-14 the repo had no webhooks (`GET /repos/fianulabs/terraform-provider-fianu/hooks` returned `[]`), and v0.7.0 never listed, though its assets, signing key `A6D7532CDFC057BB`, and manifest match v0.6.0. When `registry-check` alerts, open the provider in the Registry UI and run **Resync**, which should also recreate the webhook. |
 | **K13** | `schema/coverage.json` covers custom-marshalled entities by reflection only: controls, policy, standard, targets, entity template, and attestation block schema | Keep until Plan 2 | Reflection reads struct tags. It can miss a wire key that a custom `MarshalJSON` writes. Plan 2's round-trip test closes the gap. |
 | **K14** | A JSON-string attribute must parse before the provider decodes it. The `ValidateConfig` methods of `fianu_tool` (`sources[].schema`), `fianu_platform` (its `jsonencode` attributes and `sources[].schema`), `fianu_form` (`elements[].options`), `fianu_report_template` (`layout_config`), and `fianu_control` (`template.template_content`, `template.schema_snapshot`) | Keep | The provider decodes these strings into core maps before it sends the entity. The server never sees the string, so only the provider can name the attribute that failed. |
+| **K15** | A form reference in `fianu_control` takes exactly one of `path` or `uuid`, and neither may be empty (`internal/resources/control/form.go`) | Keep | Terraform reference shape. The wire form reference is built from whichever attribute is set. |
+| **M1** | Rules that core does not check yet: `combine_with` must be `AND` or `OR` (`base/criteria.go`, `base/approvals.go`), an approval rule's `enabled` defaults to `true` (`base/approvals.go`), entity `path` and `name` are 1 to 255 characters (`base/envelope.go`, `base/envelope_datasource.go`), `sampling_rate` is between 0 and 1 (`platform/detail.go`), `domains` is not empty when set (`instance/resource.go`), and an evaluation case `type` is one of 7 of core's 10 `ControlResource` values (`control/evaluation.go`) | Move to core | Core reads any `combineWith` other than `OR` as `AND`, so a typo changes the rule's meaning. Core's `enabled` zero value is `false`. Core does not check the others. Delete each once core validates it. |
 | **D1** | `combineWith` defaults to `AND`, and expressions get `seq` numbers (`internal/resources/base/criteria.go`, `internal/resources/index/detail.go`) | Delete | Core `Defaults()` does both. Plan 2. |
 | **D2** | `criteria_validator.go` runs core `IsValid()` at plan time | Delete | The server dry run through `base.DryRunPlan` replaces it. Plan 2. |
 | **D3** | `parsePolicyDetail` turned invalid JSON into `{}` | Delete | Removed by Plan 1 Task 10. K6 rejects invalid JSON at plan time, and `parsePolicyDetail` returns its decode error. |
@@ -46,4 +50,5 @@ To keep a new rule, add a row here, then add the marker. To use an enum, pass co
 | **D6** | Deploys sent no deployment mode, so the server applied a partial update | Delete | Removed by Plan 1 Task 10. `base.Deploy` sends `DeploymentModeOverwrite` on every deploy. |
 | **D7** | Index `kind` hides `default` (`internal/resources/index/detail.go`) | Delete | The core `enum` tag excludes it. Plan 2. |
 | **D8** | Gate path-to-UUID resolution and the second policy entity (`internal/resources/gate/variations.go`, `gate/resource.go`) | Delete | The core gate deployer does both. Plan 2. |
+| **D10** | Plan-time copies of checks that core already makes: `form.elements` and `target.environments` not empty, approval `history.max_assets` between 1 and the core maximum, and approval `action.requirements[].count` at least 1 | Delete | Removed by the interrogate fixes on PR #17. Core `Form.Validate`, the target deployer, and `approvals.Validate` reject these at deploy. |
 | **D9** | 13 per-entity fetch routes (`internal/datasources/entity/kind.go`) | Delete | Core `FetchEntity` and a descriptor-driven data source replace them. Plan 2. |

@@ -41,7 +41,10 @@ func EnvelopeDataSourceAttributes() map[string]schema.Attribute {
 		"path": schema.StringAttribute{
 			MarkdownDescription: "Entity key (slug) to look up, e.g. `f.platform.jira`. Lookup is by path rather than UUID because the path is the stable, human-authored identifier — the same key `fianu console deploy` writes.",
 			Required:            true,
-			Validators:          []validator.String{stringvalidator.LengthBetween(1, 255)},
+			Validators: []validator.String{
+				// provider-logic: M1
+				stringvalidator.LengthBetween(1, 255),
+			},
 		},
 		"name": schema.StringAttribute{
 			MarkdownDescription: "Display name of the entity.",

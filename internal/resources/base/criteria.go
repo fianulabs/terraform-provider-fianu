@@ -8,6 +8,7 @@ import (
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -134,6 +135,10 @@ func CriteriaAttribute(scopeNoun string) schema.SingleNestedAttribute {
 	attrs["combine_with"] = schema.StringAttribute{
 		MarkdownDescription: "How the expressions combine. `AND` (all must match) or `OR` (any may match). Defaults to `AND`.",
 		Optional:            true,
+		Validators: []validator.String{
+			// provider-logic: M1
+			stringvalidator.OneOf(string(fianu_entities.IndexCombineAnd), string(fianu_entities.IndexCombineOr)),
+		},
 	}
 	return schema.SingleNestedAttribute{
 		MarkdownDescription: fmt.Sprintf("Asset group criteria. Restricts this to assets matching either a set of CEL expressions or one or more existing indexes. When omitted, it applies to every asset in the %s's scope.", scopeNoun),

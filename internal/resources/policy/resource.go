@@ -164,6 +164,7 @@ func typeAttribute(k policyKind) schema.StringAttribute {
 	if k.defaultPolicyType != "" {
 		attr.Optional = true
 		attr.Computed = true
+		// provider-logic: K5
 		attr.Default = stringdefault.StaticString(k.defaultPolicyType)
 	}
 	return attr

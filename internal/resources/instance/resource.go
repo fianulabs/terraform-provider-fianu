@@ -129,6 +129,7 @@ func detailAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Endpoints this instance is reachable at. A domain is not an entity — it has no identity outside the instance version that declares it, and the server stamps a fresh uuid on each one every time the instance is written.",
 				Optional:            true,
 				Validators: []validator.List{
+					// provider-logic: M1
 					listvalidator.SizeAtLeast(1),
 				},
 				NestedObject: schema.NestedAttributeObject{

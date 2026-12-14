@@ -70,10 +70,7 @@
       },
       "detail.approvals.rules.action.requirements.count": {
         "type": "number",
-        "required": true,
-        "validators": [
-          "value must be at least 1"
-        ]
+        "required": true
       },
       "detail.approvals.rules.action.requirements.label": {
         "type": "string",
@@ -93,7 +90,11 @@
       },
       "detail.approvals.rules.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.approvals.rules.criteria.expressions": {
         "type": [
@@ -134,10 +135,7 @@
       },
       "detail.approvals.rules.history.max_assets": {
         "type": "number",
-        "optional": true,
-        "validators": [
-          "value must be between 1 and 100"
-        ]
+        "optional": true
       },
       "detail.approvals.rules.history.measure": {
         "type": "string",
@@ -306,10 +304,7 @@
       },
       "detail.approvals.rules.action.requirements.count": {
         "type": "number",
-        "required": true,
-        "validators": [
-          "value must be at least 1"
-        ]
+        "required": true
       },
       "detail.approvals.rules.action.requirements.label": {
         "type": "string",
@@ -329,7 +324,11 @@
       },
       "detail.approvals.rules.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.approvals.rules.criteria.expressions": {
         "type": [
@@ -370,10 +369,7 @@
       },
       "detail.approvals.rules.history.max_assets": {
         "type": "number",
-        "optional": true,
-        "validators": [
-          "value must be between 1 and 100"
-        ]
+        "optional": true
       },
       "detail.approvals.rules.history.measure": {
         "type": "string",
@@ -1029,7 +1025,11 @@
       },
       "detail.matching.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.matching.description": {
         "type": "string",
@@ -1146,10 +1146,7 @@
       },
       "detail.elements": {
         "type": "nested:list",
-        "required": true,
-        "validators": [
-          "list must contain at least 1 elements"
-        ]
+        "required": true
       },
       "detail.elements.description": {
         "type": "string",
@@ -1285,10 +1282,7 @@
       },
       "detail.approvals.rules.action.requirements.count": {
         "type": "number",
-        "required": true,
-        "validators": [
-          "value must be at least 1"
-        ]
+        "required": true
       },
       "detail.approvals.rules.action.requirements.label": {
         "type": "string",
@@ -1308,7 +1302,11 @@
       },
       "detail.approvals.rules.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.approvals.rules.criteria.expressions": {
         "type": [
@@ -1349,10 +1347,7 @@
       },
       "detail.approvals.rules.history.max_assets": {
         "type": "number",
-        "optional": true,
-        "validators": [
-          "value must be between 1 and 100"
-        ]
+        "optional": true
       },
       "detail.approvals.rules.history.measure": {
         "type": "string",
@@ -1596,7 +1591,11 @@
       },
       "detail.policy.variations.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.policy.variations.criteria.description": {
         "type": "string",
@@ -2117,7 +2116,11 @@
       },
       "rules.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "rules.description": {
         "type": "string",
@@ -2637,7 +2640,11 @@
       },
       "detail.variations.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.variations.criteria.description": {
         "type": "string",
@@ -2807,7 +2814,11 @@
       },
       "detail.variations.criteria.combine_with": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
       },
       "detail.variations.criteria.description": {
         "type": "string",
@@ -3079,10 +3090,7 @@
       },
       "environments": {
         "type": "nested:list",
-        "required": true,
-        "validators": [
-          "list must contain at least 1 elements"
-        ]
+        "required": true
       },
       "environments.environment": {
         "type": "string",

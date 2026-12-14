@@ -66,6 +66,13 @@ jobs:
       - name: Allow a newer Go toolchain
         run: echo "GOTOOLCHAIN=auto" >> "$GITHUB_ENV"
 
+      # The acceptance tests in Classify need the Terraform CLI.
+      - name: Setup Terraform CLI
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.14.*"
+          terraform_wrapper: false
+
       - name: Compare production core with the pin
         id: version
         env:
@@ -91,7 +98,9 @@ jobs:
           go get "github.com/fianulabs/core/v2@$WANT"
           go mod tidy
 
-      # The class is the highest of: build, schema diff, core-key coverage.
+      # The class is the highest of: build, schema diff, core-key coverage, and
+      # the provider's tests. A core rule the schema cannot show, such as a
+      # stricter IsValid, surfaces only as a failing test.
       - name: Classify the change
         id: classify
         if: steps.version.outputs.bump == 'true'
@@ -117,6 +126,10 @@ jobs:
             else
               echo "- TestCoverage failed. See the sync run." >> "$reasons"
             fi
+          fi
+          if ! TF_ACC=1 go test -count=1 -timeout=20m ./...; then
+            class=breaking
+            echo "- The provider's tests fail with this core. See the sync run." >> "$reasons"
           fi
           echo "class=$class" >> "$GITHUB_OUTPUT"
           echo "::notice::Schema class: $class"

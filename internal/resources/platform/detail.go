@@ -314,7 +314,9 @@ func auditPolicyAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Fraction of events logged, between 0.0 and 1.0.",
 				Optional:            true,
 				Validators: []validator.Float64{
+					// provider-logic: M1
 					float64validator.AtLeast(0),
+					// provider-logic: M1
 					float64validator.AtMost(1),
 				},
 			},

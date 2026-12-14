@@ -38,6 +38,7 @@ func evaluationAttribute() schema.ListNestedAttribute {
 					MarkdownDescription: "Case type. One of `rule`, `rule_test`, `detail`, `display`, `report`, `input`, `data`.",
 					Required:            true,
 					Validators: []validator.String{
+						// provider-logic: M1
 						stringvalidator.OneOf(
 							string(pkgvariables.CRRule),
 							string(pkgvariables.CRRuleTest),

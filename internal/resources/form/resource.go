@@ -38,7 +38,6 @@ import (
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -118,9 +117,6 @@ func detailAttribute() schema.SingleNestedAttribute {
 			"elements": schema.ListNestedAttribute{
 				MarkdownDescription: "The form's questions, in the order they are presented. **Order is meaningful**: the server assigns each element a `code` from its position, and answers are matched to questions by that code. Reordering elements renumbers them, which re-points any answers already collected — append rather than insert.",
 				Required:            true,
-				Validators: []validator.List{
-					listvalidator.SizeAtLeast(1),
-				},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{

@@ -1119,8 +1119,8 @@ resource "fianu_control" "example" {
 }
 `
 
-// TestAccFianuControl_Approvals_RejectsUnknownAction proves enum typos and an
-// out-of-range max_assets fail at plan time.
+// TestAccFianuControl_Approvals_RejectsUnknownAction proves enum typos fail at
+// plan time, including a combine_with typo that core would read as AND.
 func TestAccFianuControl_Approvals_RejectsUnknownAction(t *testing.T) {
 	t.Setenv("TF_ACC", "1")
 	resource.Test(t, resource.TestCase{
@@ -1135,8 +1135,8 @@ func TestAccFianuControl_Approvals_RejectsUnknownAction(t *testing.T) {
 			ExpectError: regexp.MustCompile(`value must be one of`),
 		}, {
 			Config: fmt.Sprintf(testAccConfigControlApprovals,
-				`approvals = { rules = [{ id = "a", history = { scope = "asset", max_assets = 101 }, action = { type = "auto_approve" } }] }`),
-			ExpectError: regexp.MustCompile(`must be between\s+1 and 100`),
+				`approvals = { rules = [{ id = "a", criteria = { combine_with = "ANY", expressions = ["true"] }, action = { type = "auto_approve" } }] }`),
+			ExpectError: regexp.MustCompile(`combine_with value must be\s+one\s+of`),
 		}},
 	})
 }

@@ -97,11 +97,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
 
       - name: Push the tag
         env:
           NEXT: ${{ needs.version.outputs.next }}
         run: |
+          # `version` ran Go, so accept only a patch, minor or major successor
+          # of the last tag, worked out here without Go.
+          last=$(git describe --tags --abbrev=0 --match 'v*')
+          allowed=$(for c in patch minor breaking; do bash .github/scripts/next-version.sh "$last" "$c"; done)
+          grep -qxF -- "$NEXT" <<<"$allowed" || { echo "::error::'$NEXT' is not a successor of $last ($(tr '\n' ' ' <<<"$allowed"))"; exit 1; }
           git tag "$NEXT" "$GITHUB_SHA"
           git push origin "refs/tags/$NEXT"
 

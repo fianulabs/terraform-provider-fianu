@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -18,21 +19,27 @@ import (
 
 const corePrefix = "github.com/fianulabs/core/"
 
-// ruleMethods are methods that hold provider-side validation, defaults or plan logic.
-var ruleMethods = regexp.MustCompile(`^(ValidateConfig|ModifyPlan|Validate(String|Object|List|Int64|Float64|Bool|Map|Set|Number|Dynamic))$`)
-
 var (
 	registerRow = regexp.MustCompile(`(?m)^\| \*\*([A-Z][0-9]+)\*\* \|[^|]*\| ([^|]*)\|`)
 	markerRe    = regexp.MustCompile(`^//\s*provider-logic:\s*(\S+)\s*$`)
 	versionElem = regexp.MustCompile(`^v[0-9]+$`)
+	// ruleMethods are methods that hold provider-side validation, defaults or plan logic.
+	ruleMethods = regexp.MustCompile(`^(ValidateConfig|ValidateResource|ConfigValidators|ModifyPlan|(Validate|PlanModify|Default)(String|Object|List|Int64|Int32|Float64|Float32|Bool|Map|Set|Number|Dynamic))$`)
+	// coreHelpers may wrap core values without adding a value of their own.
+	coreHelpers = map[string]bool{"string": true, "strs": true, "append": true}
 )
 
 // TestValidatorsComeFromCore fails on provider-side rules that the register in
-// docs/provider-logic.md does not list. It flags every call into a
-// terraform-plugin-framework-validators package or a schema default package
-// with an argument that does not refer to a core package, and every
-// ValidateConfig, ModifyPlan or Validate<Type> method. Each needs a
+// docs/provider-logic.md does not list. Each flagged site needs a
 // `// provider-logic: <ID>` comment on the line above, naming a register row.
+// It flags:
+//   - a call into a terraform-plugin-framework-validators package or a schema
+//     default package, unless every argument is built only from core values;
+//   - any other use of such a function, such as storing it in a variable;
+//   - a OneOf whose arguments are core constants of one type, when core
+//     declares more constants of that type than the call lists;
+//   - a ValidateConfig, ValidateResource, ConfigValidators, ModifyPlan,
+//     Validate<Type>, PlanModify<Type> or Default<Type> method.
 func TestValidatorsComeFromCore(t *testing.T) {
 	raw, err := os.ReadFile("../../docs/provider-logic.md")
 	if err != nil {
@@ -45,6 +52,7 @@ func TestValidatorsComeFromCore(t *testing.T) {
 	if len(rows) == 0 {
 		t.Fatal("docs/provider-logic.md has no `| **<ID>** |` rows")
 	}
+	consts := newCoreConsts(t)
 
 	err = filepath.WalkDir("..", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
@@ -78,6 +86,7 @@ func TestValidatorsComeFromCore(t *testing.T) {
 		}
 
 		core, rules := importNames(f)
+		called := map[*ast.SelectorExpr]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.FuncDecl:
@@ -85,8 +94,21 @@ func TestValidatorsComeFromCore(t *testing.T) {
 					need(n, n.Name.Name+" method")
 				}
 			case *ast.CallExpr:
-				if name, ok := ruleCall(n, rules); ok && !wrapper(n, rules) && !fromCore(n, core) {
-					need(n, name+" with an argument that is not from core")
+				name, ok := ruleCall(n, rules)
+				if !ok {
+					return true
+				}
+				called[n.Fun.(*ast.SelectorExpr)] = true
+				switch {
+				case wrapper(n, rules):
+				case !fromCore(n, core):
+					need(n, name+" with an argument that is not built only from core values")
+				case consts.narrows(n, core.paths):
+					need(n, name+" that lists fewer of a core type's constants than core declares")
+				}
+			case *ast.SelectorExpr:
+				if x, ok := n.X.(*ast.Ident); ok && rules[x.Name] && !called[n] {
+					need(n, x.Name+"."+n.Sel.Name+" used other than as a direct call")
 				}
 			}
 			return true
@@ -112,10 +134,13 @@ func ruleCall(c *ast.CallExpr, rules map[string]bool) (string, bool) {
 	return x.Name + "." + sel.Sel.Name, true
 }
 
-// wrapper reports whether every argument of c is itself a rule call, such as
-// listvalidator.ValueStringsAre(stringvalidator.OneOf(...)). The inner calls
-// are checked on their own.
+// wrapper reports whether c has arguments and every one is itself a rule call,
+// such as listvalidator.ValueStringsAre(stringvalidator.OneOf(...)). The inner
+// calls are checked on their own. A call with no arguments is a rule itself.
 func wrapper(c *ast.CallExpr, rules map[string]bool) bool {
+	if len(c.Args) == 0 {
+		return false
+	}
 	for _, a := range c.Args {
 		inner, ok := a.(*ast.CallExpr)
 		if !ok {
@@ -128,69 +153,185 @@ func wrapper(c *ast.CallExpr, rules map[string]bool) bool {
 	return true
 }
 
-// fromCore reports whether every argument of c refers to a core package and
-// holds no literal, so append([]string{"x"}, core...) is not from core.
-func fromCore(c *ast.CallExpr, core map[string]bool) bool {
+// fromCore reports whether c has arguments and each is built only from core
+// values: a selector on a core package, or string, strs or append over such
+// values. A literal, a local name or any other call makes it provider-side.
+func fromCore(c *ast.CallExpr, core coreImports) bool {
+	if len(c.Args) == 0 {
+		return false
+	}
 	for _, a := range c.Args {
-		if !refersTo(a, core) || hasLiteral(a) {
+		if !coreOnly(a, core) {
 			return false
 		}
 	}
 	return true
 }
 
-func hasLiteral(e ast.Expr) bool {
-	found := false
-	ast.Inspect(e, func(n ast.Node) bool {
-		if _, ok := n.(*ast.BasicLit); ok {
-			found = true
+func coreOnly(e ast.Expr, core coreImports) bool {
+	switch e := e.(type) {
+	case *ast.ParenExpr:
+		return coreOnly(e.X, core)
+	case *ast.SelectorExpr:
+		x, ok := e.X.(*ast.Ident)
+		return ok && core.names[x.Name]
+	case *ast.CallExpr:
+		switch fn := e.Fun.(type) {
+		case *ast.Ident:
+			if !coreHelpers[fn.Name] {
+				return false
+			}
+		case *ast.SelectorExpr:
+			if !coreOnly(fn, core) {
+				return false
+			}
+		default:
+			return false
 		}
-		return !found
-	})
-	return found
-}
-
-// refersTo reports whether e selects anything from one of the named packages.
-func refersTo(e ast.Expr, pkgs map[string]bool) bool {
-	found := false
-	ast.Inspect(e, func(n ast.Node) bool {
-		if sel, ok := n.(*ast.SelectorExpr); ok {
-			if x, ok := sel.X.(*ast.Ident); ok && pkgs[x.Name] {
-				found = true
+		for _, a := range e.Args {
+			if !coreOnly(a, core) {
+				return false
 			}
 		}
-		return !found
-	})
-	return found
+		return true
+	}
+	return false
 }
 
-// importNames returns the local names of the file's core imports, and of its
+type coreImports struct {
+	names map[string]bool   // local name of each core import
+	paths map[string]string // local name -> import path
+}
+
+// importNames returns the file's core imports, and the local names of its
 // validator and schema default imports.
-func importNames(f *ast.File) (core, rules map[string]bool) {
-	core, rules = map[string]bool{}, map[string]bool{}
+func importNames(f *ast.File) (coreImports, map[string]bool) {
+	core := coreImports{names: map[string]bool{}, paths: map[string]string{}}
+	rules := map[string]bool{}
 	for _, imp := range f.Imports {
 		p, _ := strconv.Unquote(imp.Path.Value)
-		var into map[string]bool
-		switch {
-		case strings.HasPrefix(p, corePrefix):
-			into = core
-		case strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework-validators/"),
-			strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework/resource/schema/") && strings.HasSuffix(p, "default"):
-			into = rules
-		default:
+		isCore := strings.HasPrefix(p, corePrefix)
+		isRule := strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework-validators/") ||
+			strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework/resource/schema/") && strings.HasSuffix(p, "default")
+		if !isCore && !isRule {
 			continue
 		}
+		name := ""
 		if imp.Name != nil {
-			into[imp.Name.Name] = true
-			continue
+			name = imp.Name.Name
+		} else {
+			// shortcut: guesses the package name from the path; give the import an alias if the guess is wrong.
+			elems := strings.Split(p, "/")
+			name = elems[len(elems)-1]
+			if versionElem.MatchString(name) {
+				name = elems[len(elems)-2]
+			}
 		}
-		// shortcut: guesses the package name from the path; give the import an alias if the guess is wrong.
-		elems := strings.Split(p, "/")
-		name := elems[len(elems)-1]
-		if versionElem.MatchString(name) {
-			name = elems[len(elems)-2]
+		if isCore {
+			core.names[name] = true
+			core.paths[name] = p
+		} else {
+			rules[name] = true
 		}
-		into[name] = true
 	}
 	return core, rules
+}
+
+// coreConsts maps a core package import path to its constants' type names.
+type coreConsts struct {
+	dir   string
+	types map[string]map[string]string
+}
+
+func newCoreConsts(t *testing.T) *coreConsts {
+	t.Helper()
+	out, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/fianulabs/core/v2").Output()
+	if err != nil {
+		t.Fatalf("go list core module: %v", err)
+	}
+	return &coreConsts{dir: strings.TrimSpace(string(out)), types: map[string]map[string]string{}}
+}
+
+// narrows reports whether c lists only string(<core pkg>.<Const>) arguments of
+// one type, and core declares more constants of that type.
+func (cc *coreConsts) narrows(c *ast.CallExpr, paths map[string]string) bool {
+	var pkg, typ string
+	listed := map[string]bool{}
+	for _, a := range c.Args {
+		conv, ok := a.(*ast.CallExpr)
+		if !ok || len(conv.Args) != 1 {
+			return false
+		}
+		sel, ok := conv.Args[0].(*ast.SelectorExpr)
+		if !ok {
+			return false
+		}
+		x, ok := sel.X.(*ast.Ident)
+		if !ok || paths[x.Name] == "" {
+			return false
+		}
+		types := cc.load(paths[x.Name])
+		if pkg != "" && (pkg != paths[x.Name] || typ != types[sel.Sel.Name]) {
+			return false
+		}
+		pkg, typ = paths[x.Name], types[sel.Sel.Name]
+		listed[sel.Sel.Name] = true
+	}
+	if typ == "" {
+		return false
+	}
+	for name, ty := range cc.types[pkg] {
+		if ty == typ && !listed[name] {
+			return true
+		}
+	}
+	return false
+}
+
+// load parses a core package and returns const name -> declared type name.
+func (cc *coreConsts) load(importPath string) map[string]string {
+	if m, ok := cc.types[importPath]; ok {
+		return m
+	}
+	m := map[string]string{}
+	cc.types[importPath] = m
+	rel := strings.TrimPrefix(importPath, "github.com/fianulabs/core/v2/")
+	dir := filepath.Join(cc.dir, rel)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return m
+	}
+	fset := token.NewFileSet()
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(dir, e.Name()), nil, 0)
+		if err != nil {
+			continue
+		}
+		for _, d := range f.Decls {
+			g, ok := d.(*ast.GenDecl)
+			if !ok || g.Tok != token.CONST {
+				continue
+			}
+			last := ""
+			for _, s := range g.Specs {
+				vs := s.(*ast.ValueSpec)
+				switch {
+				case vs.Type != nil:
+					last = ""
+					if id, ok := vs.Type.(*ast.Ident); ok {
+						last = id.Name
+					}
+				case len(vs.Values) > 0:
+					last = "" // an untyped constant
+				}
+				for _, n := range vs.Names {
+					m[n.Name] = last
+				}
+			}
+		}
+	}
+	return m
 }

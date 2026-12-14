@@ -94,6 +94,7 @@ func (a *controlTestAction) Schema(_ context.Context, _ action.SchemaRequest, re
 				MarkdownDescription: "Entity type — defaults to `control`. Set to `gate_control` to test a gate's rules.",
 				Optional:            true,
 				Validators: []validator.String{
+					// provider-logic: K7
 					stringvalidator.OneOf(string(db_vars.EntityTypeControl), string(db_vars.EntityTypeGateControl)),
 				},
 			},

@@ -108,6 +108,7 @@ func checksAttribute() schema.ListNestedAttribute {
 					MarkdownDescription: "SCM automation to drive after evaluation completes. `post_check_status` posts a GitHub Check Run / GitLab Commit Status; `auto_approve_pr` approves the PR/MR when all enforced gates pass. Omit for no automation.",
 					Optional:            true,
 					Validators: []validator.String{
+						// provider-logic: K16
 						stringvalidator.OneOf(
 							string(fianu_entities.GateCompletionActionPostCheckStatus),
 							string(fianu_entities.GateCompletionActionAutoApprovePR),
@@ -175,6 +176,7 @@ func buildGateConfig(m *gateConfigModel) *fianu_entities.GateDetail {
 
 func buildGateCheck(m gateCheckModel) fianu_entities.GateCheck {
 	protLevel := m.ProtectionLevel.ValueString()
+	// provider-logic: M1
 	if protLevel == "" {
 		protLevel = string(fianu_entities.ProtectionLevelEnforce)
 	}

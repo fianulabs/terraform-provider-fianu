@@ -21,14 +21,25 @@ extra=$(git diff --cached --no-renames --name-only | grep -vE '^(go\.mod|go\.sum
 modes=$(git diff --cached --no-renames --raw | cut -f1 | awk '{m=substr($1,2); n=$2; if ((m!="100644" && m!="000000") || (n!="100644" && n!="000000")) print m" "n}')
 [ -z "$modes" ] || fail "sets a file mode other than 100644: $(tr '\n' ' ' <<<"$modes")"
 
-if git show :go.mod | grep -qE '^[[:space:]]*replace([[:space:]]|\()'; then
+# git shows a file with a NUL byte as "Binary files differ", which would hide
+# its changed lines below. Changed files must be plain text.
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  n=$(git show ":$f" 2>/dev/null | tr -d '\000' | wc -c) || n=-1
+  [ "$n" = "$(git show ":$f" 2>/dev/null | wc -c)" ] || fail "$f holds a NUL byte"
+done < <(git diff --cached --no-renames --name-only --diff-filter=d)
+
+# Read go.mod once. `git show | grep -q` can lose a race under pipefail.
+gomod=$(git show :go.mod)
+if grep -E '^[[:space:]]*replace([[:space:]]|\()' >/dev/null <<<"$gomod"; then
   fail "adds a replace directive to go.mod"
 fi
 
 core_re="^[[:space:]]*github\\.com/fianulabs/core/v2 ${want//./\\.}[[:space:]]*$"
-git show :go.mod | grep -qE "$core_re" || { echo review; exit 0; }
-other=$(git diff --cached --no-renames -U0 -- go.mod | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' \
+grep -E "$core_re" >/dev/null <<<"$gomod" || { echo review; exit 0; }
+diff=$(git diff --cached --no-renames --text -U0 -- go.mod)
+other=$(grep -E '^[-+]' <<<"$diff" | grep -vE '^(\+\+\+|---) ' \
   | grep -vE '^-[[:space:]]*github\.com/fianulabs/core/v2 v[^ ]+[[:space:]]*$' \
   | grep -vE "^\+${core_re#^}" \
-  | grep -vE '^[-+](go [0-9.]+|toolchain go[0-9.]+)[[:space:]]*$' || true)
+  | grep -vE '^[-+]((go [0-9.]+|toolchain go[0-9.]+)[[:space:]]*|[[:space:]]*)$' || true)
 if [ -z "$other" ]; then echo auto; else echo review; fi

@@ -36,6 +36,17 @@ echo 'y' >> go.sum; echo '{"a":1}' > schema/provider.json; echo '# new' > docs/n
 git add -A
 case_ "core pin, go line, schema and docs only" 0 auto ""
 
+sed -i.bak -e 's/core\/v2 v2.24.29/core\/v2 v2.26.31/' -e 's/^go 1.26.3/go 1.26.11/' go.mod && rm go.mod.bak
+printf '\ntoolchain go1.26.12\n' >> go.mod; git add -A
+case_ "core pin with a toolchain line" 0 auto ""
+
+sed -i.bak -e 's/core\/v2 v2.24.29/core\/v2 v2.26.31/' -e 's/grpc v1.70.0/grpc v1.99.0/' go.mod && rm go.mod.bak
+printf '// \000\n' >> go.mod; git add -A
+case_ "NUL byte hides go.mod changes" 1 "" "go.mod holds a NUL byte"
+
+printf '\000' >> docs/r.md; git add -A
+case_ "NUL byte in a docs file" 1 "" "docs/r.md holds a NUL byte"
+
 sed -i.bak 's/grpc v1.70.0/grpc v1.75.0/' go.mod && rm go.mod.bak; git add -A
 case_ "another module upgraded" 0 review ""
 

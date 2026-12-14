@@ -62,6 +62,7 @@ func detailAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Recompute strategy. `write` (server default) re-evaluates membership when referenced assets change; `write-ahead` precomputes membership for write-heavy workloads. The `default` kind is reserved for the per-asset-type catch-all index and shouldn't be authored by hand.",
 				Optional:            true,
 				Validators: []validator.String{
+					// provider-logic: D7
 					stringvalidator.OneOf(
 						string(fianu_entities.IndexKindWrite),
 						string(fianu_entities.IndexKindWriteAhead),

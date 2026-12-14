@@ -47,6 +47,8 @@ jobs:
         uses: ./.github/actions/setup-go
         with:
           gh-access-token: ${{ steps.app-token.outputs.token }}
+          # The signed release builds from a clean cache, never one another job wrote.
+          cache: 'false'
 
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0

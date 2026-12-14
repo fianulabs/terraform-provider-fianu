@@ -208,8 +208,10 @@ jobs:
     name: contract
     # The `contract` environment (fianu-dev credentials) admits only main and
     # sync/core. Other PRs skip this job, and a skipped job satisfies the
-    # required check.
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'sync/core')
+    # required check. The job also skips until the repo variable
+    # CONTRACT_ENABLED is "true", which is set once the environment exists:
+    # referencing a missing environment creates it with no branch policy.
+    if: vars.CONTRACT_ENABLED == 'true' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'sync/core'))
     runs-on: ubuntu-latest
     environment: contract
     steps:

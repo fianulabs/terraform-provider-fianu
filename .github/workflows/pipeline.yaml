@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 # The read-only App token fetches private modules. GITHUB_TOKEN creates the
-# release and opens the failure alert. The bypass-capable dev-bot key never
+# release and opens the failure alert. The bypass-capable bot key never
 # reaches this workflow.
 permissions:
   contents: write

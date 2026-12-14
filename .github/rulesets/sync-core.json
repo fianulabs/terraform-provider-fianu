@@ -1,5 +1,5 @@
 {
-  "name": "sync/core: dev-bot only",
+  "name": "sync/core: bot only",
   "target": "branch",
   "enforcement": "active",
   "conditions": {

@@ -1,0 +1,19 @@
+{
+  "name": "sync/core: dev-bot only",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/sync/core"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [
+    { "actor_id": __APP_ID__, "actor_type": "Integration", "bypass_mode": "always" }
+  ],
+  "rules": [
+    { "type": "creation" },
+    { "type": "update" },
+    { "type": "deletion" }
+  ]
+}

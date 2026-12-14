@@ -20,12 +20,10 @@ package control
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu_types "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 
@@ -204,6 +202,7 @@ func detailAttribute() schema.SingleNestedAttribute {
 
 // ValidateConfig surfaces a malformed `detail.template` JSON attribute at plan
 // time rather than letting buildTemplate drop it silently.
+// provider-logic: K14
 func (r *controlResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg controlModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -339,20 +338,7 @@ func (r *controlResource) deployControl(ctx context.Context, plan controlModel) 
 		diags.AddError("invalid control configuration", err.Error())
 		return nil, diags
 	}
-	entityJSON, err := json.Marshal(entity)
-	if err != nil {
-		diags.AddError("marshal entity failed", err.Error())
-		return nil, diags
-	}
-	entityType := string(db_vars.EntityTypeControl)
-	path := plan.Path.ValueString()
-	deployReq := transportv1.DeployEntityFileRequest{
-		General: fianu_types.General{
-			EntityType: &entityType,
-			Path:       &path,
-		},
-	}
-	deployResp, err := r.client.DeployEntityFile(ctx, deployReq, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeControl, plan.Path.ValueString(), entity, false)
 	if err != nil {
 		diags.AddError("deploy control failed", err.Error())
 		return nil, diags

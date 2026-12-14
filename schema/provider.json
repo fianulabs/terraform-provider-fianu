@@ -1,0 +1,4234 @@
+{
+  "provider": {
+    "audience": {
+      "type": "string",
+      "optional": true
+    },
+    "client_id": {
+      "type": "string",
+      "optional": true
+    },
+    "client_secret": {
+      "type": "string",
+      "optional": true,
+      "sensitive": true
+    },
+    "host": {
+      "type": "string",
+      "optional": true
+    },
+    "token": {
+      "type": "string",
+      "optional": true,
+      "sensitive": true
+    },
+    "token_url": {
+      "type": "string",
+      "optional": true
+    }
+  },
+  "resources": {
+    "fianu_collection": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.approvals.rules.action": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals.rules.action.distinct": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements.approvers": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.action.requirements.count": {
+        "type": "number",
+        "required": true,
+        "validators": [
+          "value must be at least 1"
+        ]
+      },
+      "detail.approvals.rules.action.requirements.label": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.action.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "auto_approve",
+          "require"
+        ]
+      },
+      "detail.approvals.rules.criteria": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.expressions": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.enabled": {
+        "type": "bool",
+        "optional": true,
+        "computed": true,
+        "default": "value defaults to true"
+      },
+      "detail.approvals.rules.enforced": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.history": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.history.count": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "approved",
+          "submitted"
+        ]
+      },
+      "detail.approvals.rules.history.key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.max_assets": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be between 1 and 100"
+        ]
+      },
+      "detail.approvals.rules.history.measure": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.scope": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "asset",
+          "control"
+        ]
+      },
+      "detail.approvals.rules.id": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.subject_types": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "enum": [
+          "asset_update",
+          "collection",
+          "control",
+          "domain",
+          "exception",
+          "gate",
+          "policy",
+          "release"
+        ]
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.documentation": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.documentation.title": {
+        "type": "string",
+        "required": true
+      },
+      "detail.documentation.url": {
+        "type": "string",
+        "required": true
+      },
+      "detail.domain": {
+        "type": "string",
+        "required": true
+      },
+      "detail.inherit_domain_permissions": {
+        "type": "bool",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_control": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.approvals.rules.action": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals.rules.action.distinct": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements.approvers": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.action.requirements.count": {
+        "type": "number",
+        "required": true,
+        "validators": [
+          "value must be at least 1"
+        ]
+      },
+      "detail.approvals.rules.action.requirements.label": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.action.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "auto_approve",
+          "require"
+        ]
+      },
+      "detail.approvals.rules.criteria": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.expressions": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.enabled": {
+        "type": "bool",
+        "optional": true,
+        "computed": true,
+        "default": "value defaults to true"
+      },
+      "detail.approvals.rules.enforced": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.history": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.history.count": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "approved",
+          "submitted"
+        ]
+      },
+      "detail.approvals.rules.history.key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.max_assets": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be between 1 and 100"
+        ]
+      },
+      "detail.approvals.rules.history.measure": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.scope": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "asset",
+          "control"
+        ]
+      },
+      "detail.approvals.rules.id": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.subject_types": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "enum": [
+          "asset_update",
+          "collection",
+          "control",
+          "domain",
+          "exception",
+          "gate",
+          "policy",
+          "release"
+        ]
+      },
+      "detail.assets": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.assets.cardinality": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "a",
+          "all",
+          "any",
+          "only"
+        ]
+      },
+      "detail.assets.series": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.assets.series.code": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.assets.series.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.assets.target_asset_type_uuid": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.assets.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "application",
+          "artifact",
+          "jira_issue",
+          "jira_project",
+          "jira_version",
+          "module",
+          "release",
+          "repository",
+          "ticket"
+        ]
+      },
+      "detail.config": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.config.evidence_submission": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.manual_attestations": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.retries": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.scope": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.display_key": {
+        "type": "string",
+        "required": true
+      },
+      "detail.documentation": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.documentation.title": {
+        "type": "string",
+        "required": true
+      },
+      "detail.documentation.url": {
+        "type": "string",
+        "required": true
+      },
+      "detail.evaluation": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.evaluation.content": {
+        "type": "string",
+        "required": true
+      },
+      "detail.evaluation.enabled": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.evaluation.engine": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.evaluation.label": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.evaluation.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "data",
+          "detail",
+          "display",
+          "input",
+          "report",
+          "rule",
+          "rule_test"
+        ]
+      },
+      "detail.form": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.form.path": {
+        "type": "string",
+        "optional": true,
+        "validators": [
+          "Ensure that one and only one attribute from this collection is set: \"[\u003c.uuid]\"",
+          "string length must be at least 1"
+        ]
+      },
+      "detail.form.uuid": {
+        "type": "string",
+        "optional": true,
+        "validators": [
+          "string length must be at least 1"
+        ]
+      },
+      "detail.full_name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.policy_template.measures": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.children": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.children.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.children.keys": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.children.keys.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.children.children.keys.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "bool",
+          "number",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.children.children.children.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.children.children.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "metric",
+          "section"
+        ]
+      },
+      "detail.policy_template.measures.children.children.children.children.value": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "array.object",
+          "array.string",
+          "bool",
+          "number",
+          "regex",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.children.children.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.keys": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.children.keys.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.children.keys.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "bool",
+          "number",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.children.children.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.children.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "metric",
+          "section"
+        ]
+      },
+      "detail.policy_template.measures.children.children.children.value": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "array.object",
+          "array.string",
+          "bool",
+          "number",
+          "regex",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.children.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.keys": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.children.keys.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.keys.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "bool",
+          "number",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.children.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.children.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "metric",
+          "section"
+        ]
+      },
+      "detail.policy_template.measures.children.children.value": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "array.object",
+          "array.string",
+          "bool",
+          "number",
+          "regex",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.keys": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.children.keys.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.keys.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "bool",
+          "number",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.children.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.children.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "metric",
+          "section"
+        ]
+      },
+      "detail.policy_template.measures.children.value": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "array.object",
+          "array.string",
+          "bool",
+          "number",
+          "regex",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy_template.measures.keys": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy_template.measures.keys.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.keys.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "bool",
+          "number",
+          "string"
+        ]
+      },
+      "detail.policy_template.measures.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy_template.measures.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "metric",
+          "section"
+        ]
+      },
+      "detail.policy_template.measures.value": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "array.object",
+          "array.string",
+          "bool",
+          "number",
+          "regex",
+          "string"
+        ]
+      },
+      "detail.policy_template.version": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.relations": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.relations.collection": {
+        "type": "string",
+        "required": true
+      },
+      "detail.relations.domain": {
+        "type": "string",
+        "required": true
+      },
+      "detail.relations.is_primary": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.relations.note": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.relations.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.relations.producer": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.relations.producer.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.relations.producer.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.results": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.results.fail": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.results.in_progress": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.results.not_required": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.results.pass": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.results.warn": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.template": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.template.schema_snapshot": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.template.template_content": {
+        "type": "string",
+        "required": true
+      },
+      "detail.template.template_name": {
+        "type": "string",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_entity_pod": {
+      "description": {
+        "type": "string",
+        "optional": true
+      },
+      "enabled": {
+        "type": "bool",
+        "optional": true
+      },
+      "entity_uuid": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "key": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true
+      },
+      "name": {
+        "type": "string",
+        "optional": true
+      },
+      "pod_type": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true
+      },
+      "value": {
+        "type": "string",
+        "required": true
+      }
+    },
+    "fianu_environment": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.documentation": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.documentation.title": {
+        "type": "string",
+        "required": true
+      },
+      "detail.documentation.url": {
+        "type": "string",
+        "required": true
+      },
+      "detail.matching": {
+        "type": "nested:single",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "detail.matching.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.matching.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.matching.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.matching.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.matching.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.matching.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "detail.matching.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.matching.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.matching.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.matching.name": {
+        "type": "string",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_form": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.display_key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.elements": {
+        "type": "nested:list",
+        "required": true,
+        "validators": [
+          "list must contain at least 1 elements"
+        ]
+      },
+      "detail.elements.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.elements.name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.elements.options": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.elements.required": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.elements.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "blob",
+          "boolean",
+          "checkbox",
+          "dropdown",
+          "radio",
+          "text"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_gate": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.approvals.rules.action": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.approvals.rules.action.distinct": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.approvals.rules.action.requirements.approvers": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.action.requirements.count": {
+        "type": "number",
+        "required": true,
+        "validators": [
+          "value must be at least 1"
+        ]
+      },
+      "detail.approvals.rules.action.requirements.label": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.action.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "auto_approve",
+          "require"
+        ]
+      },
+      "detail.approvals.rules.criteria": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.criteria.expressions": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "required": true
+      },
+      "detail.approvals.rules.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.enabled": {
+        "type": "bool",
+        "optional": true,
+        "computed": true,
+        "default": "value defaults to true"
+      },
+      "detail.approvals.rules.enforced": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.approvals.rules.history": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.approvals.rules.history.count": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "approved",
+          "submitted"
+        ]
+      },
+      "detail.approvals.rules.history.key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.max_assets": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be between 1 and 100"
+        ]
+      },
+      "detail.approvals.rules.history.measure": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.history.scope": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "asset",
+          "control"
+        ]
+      },
+      "detail.approvals.rules.id": {
+        "type": "string",
+        "required": true
+      },
+      "detail.approvals.rules.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.approvals.rules.subject_types": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "enum": [
+          "asset_update",
+          "collection",
+          "control",
+          "domain",
+          "exception",
+          "gate",
+          "policy",
+          "release"
+        ]
+      },
+      "detail.config": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.config.evidence_submission": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.manual_attestations": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.retries": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.config.scope": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.display_key": {
+        "type": "string",
+        "required": true
+      },
+      "detail.environments": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.environments.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.environments.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.environments.uuid": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.full_name": {
+        "type": "string",
+        "required": true
+      },
+      "detail.gate": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.gate.checks": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.gate.checks.completion_action": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "auto_approve_pr",
+          "post_check_status"
+        ]
+      },
+      "detail.gate.checks.enabled": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.gate.checks.gating_sources": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.gate.checks.matching": {
+        "type": "nested:list",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "detail.gate.checks.matching.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.gate.checks.matching.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.gate.checks.matching.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.gate.checks.matching.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "detail.gate.checks.matching.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.gate.checks.matching.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.gate.checks.matching.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.gate.checks.matching.protection_level": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "check",
+          "enforce"
+        ]
+      },
+      "detail.gate.checks.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.gate.checks.protection_level": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "check",
+          "enforce"
+        ]
+      },
+      "detail.gate.enabled": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.policy": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.policy.assets": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.policy.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.override": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.policy.override.asset": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.policy.override.asset.explicit": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.policy.override.asset.types": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.policy.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.type": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "exception",
+          "standard",
+          "target"
+        ]
+      },
+      "detail.policy.variations": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.policy.variations.criteria": {
+        "type": "nested:single",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "detail.policy.variations.criteria.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy.variations.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "detail.policy.variations.criteria.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.variations.criteria.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.policy.variations.effect": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "apply",
+          "exempt"
+        ]
+      },
+      "detail.policy.variations.locked": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.policy.variations.priority": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.policy.variations.required_controls": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.policy.variations.required_gates": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.policy_uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_index": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.asset_type": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true
+      },
+      "detail.combine_with": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "AND",
+          "OR"
+        ]
+      },
+      "detail.dependent_asset_types": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.expressions": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.expressions.source": {
+        "type": "string",
+        "required": true
+      },
+      "detail.kind": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "write",
+          "write-ahead"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_instance": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.display_key": {
+        "type": "string",
+        "optional": true,
+        "computed": true
+      },
+      "detail.domains": {
+        "type": "nested:list",
+        "optional": true,
+        "validators": [
+          "list must contain at least 1 elements"
+        ]
+      },
+      "detail.domains.base_path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.domains.cache": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.domains.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.domains.designation": {
+        "type": "string",
+        "required": true
+      },
+      "detail.domains.display_key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.domains.display_name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.domains.host": {
+        "type": "string",
+        "required": true
+      },
+      "detail.domains.proxy_url": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.domains.scheme": {
+        "type": "string",
+        "required": true
+      },
+      "detail.domains.utilities": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.platform_uuid": {
+        "type": "string",
+        "required": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_notification": {
+      "channels": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "enum": [
+          "email",
+          "evidence_store",
+          "in_app",
+          "scm",
+          "slack",
+          "webhook"
+        ]
+      },
+      "enabled": {
+        "type": "bool",
+        "required": true
+      },
+      "entity_uuid": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true
+      },
+      "filters": {
+        "type": "nested:map",
+        "optional": true
+      },
+      "filters.enabled": {
+        "type": "bool",
+        "required": true
+      },
+      "filters.urgency": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be between 1 and 5"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "key": {
+        "type": "string",
+        "optional": true,
+        "computed": true,
+        "requires_replace": true,
+        "default": "value defaults to config"
+      },
+      "mode": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "all",
+          "transition"
+        ]
+      },
+      "muted": {
+        "type": "bool",
+        "optional": true
+      },
+      "muted_until": {
+        "type": "string",
+        "optional": true
+      },
+      "params": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "params.control_scope": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "all",
+          "selected"
+        ]
+      },
+      "params.duration_days": {
+        "type": "number",
+        "optional": true
+      },
+      "params.lead_window_days": {
+        "type": "number",
+        "optional": true
+      },
+      "params.min_assets": {
+        "type": "number",
+        "optional": true
+      },
+      "params.min_count": {
+        "type": "number",
+        "optional": true
+      },
+      "params.threshold_pct": {
+        "type": "number",
+        "optional": true
+      },
+      "params.window_days": {
+        "type": "number",
+        "optional": true
+      },
+      "recipients": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "enum": [
+          "asset_owner",
+          "control_approver",
+          "control_manager",
+          "control_owner",
+          "gate_approver",
+          "gate_manager",
+          "gate_owner"
+        ]
+      },
+      "rules": {
+        "type": "nested:single",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "rules.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "rules.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "rules.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "rules.description": {
+        "type": "string",
+        "optional": true
+      },
+      "rules.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "rules.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "rules.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "rules.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "rules.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "rules.name": {
+        "type": "string",
+        "optional": true
+      },
+      "type": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "enum": [
+          "notification_assets_scope_updated",
+          "notification_attestation_failure",
+          "notification_blocking",
+          "notification_exception_expiring",
+          "notification_gate_paused",
+          "notification_gate_readiness",
+          "notification_gate_structure_change",
+          "notification_governance_change",
+          "notification_persistent_failure",
+          "notification_repeated_exception",
+          "notification_scm_pull_request",
+          "notification_trend_degradation",
+          "notification_trend_improvement"
+        ]
+      },
+      "urgency": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be between 1 and 5"
+        ]
+      }
+    },
+    "fianu_platform": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.audit_policy": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.audit_policy.event_catalog": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.audit_policy.export_destination": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.audit_policy.level": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "critical",
+          "debug",
+          "error",
+          "info",
+          "warning"
+        ]
+      },
+      "detail.audit_policy.pii_handling": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "allow",
+          "encrypt",
+          "hash",
+          "redact"
+        ]
+      },
+      "detail.audit_policy.redact_fields": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.audit_policy.retention_days": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.audit_policy.sampling_rate": {
+        "type": "number",
+        "optional": true,
+        "validators": [
+          "value must be at least 0.000000",
+          "value must be at most 1.000000"
+        ]
+      },
+      "detail.credential_policy": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.credential_policy.grace_period_seconds": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.credential_policy.notes": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.credential_policy.reauth_triggers": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.credential_policy.rotation": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "disabled",
+          "manual",
+          "proactive",
+          "reactive"
+        ]
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.display_logo": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.docs_url": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.endpoint_defaults": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.endpoint_defaults.base_url": {
+        "type": "string",
+        "required": true
+      },
+      "detail.endpoint_defaults.default_headers": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.endpoint_defaults.notes": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.error_mappings": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.error_mappings.action": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "backoff",
+          "fail",
+          "ignore",
+          "reauth",
+          "retry"
+        ]
+      },
+      "detail.error_mappings.classification": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "auth",
+          "conflict",
+          "invalid_request",
+          "not_found",
+          "permission",
+          "quota",
+          "rate_limit",
+          "server",
+          "transient",
+          "unknown"
+        ]
+      },
+      "detail.error_mappings.contains_text": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.error_mappings.endpoint_glob": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.error_mappings.http_status": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.error_mappings.is_terminal": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.error_mappings.notes": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.error_mappings.provider_code": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.features": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.health_checks": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.health_checks.body_template": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.health_checks.check_key": {
+        "type": "string",
+        "required": true
+      },
+      "detail.health_checks.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.health_checks.enabled": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.health_checks.endpoint_template": {
+        "type": "string",
+        "required": true
+      },
+      "detail.health_checks.header_template": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.health_checks.http_method": {
+        "type": "string",
+        "required": true
+      },
+      "detail.health_checks.interval_seconds": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.health_checks.retry_backoff_ms": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.health_checks.retry_max": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.health_checks.severity": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "critical",
+          "error",
+          "info",
+          "pending",
+          "warning"
+        ]
+      },
+      "detail.health_checks.success_predicate": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.health_checks.timeout_ms": {
+        "type": "number",
+        "optional": true
+      },
+      "detail.logo_url": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.platform_type": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.platform_type.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.platform_type.uuid": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.consumes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.sources.consumes.integration": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.type": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.note": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.sources.consumes.schema": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.sources.produces.integration": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.produces.integration.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.type": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.note": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.sources.produces.schema": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.tool_version": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.website_url": {
+        "type": "string",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_policy": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.control": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.control.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.control.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "standard",
+          "target"
+        ]
+      },
+      "detail.variations": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.variations.criteria": {
+        "type": "nested:single",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "detail.variations.criteria.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.variations.criteria.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.variations.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.variations.criteria.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "detail.variations.criteria.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.variations.criteria.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.effect": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "apply",
+          "exempt"
+        ]
+      },
+      "detail.variations.locked": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.variations.policy": {
+        "type": "string",
+        "required": true,
+        "custom_type": "jsontypes.NormalizedType"
+      },
+      "detail.variations.priority": {
+        "type": "number",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_policy_exception": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.control": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.control.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.control.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.type": {
+        "type": "string",
+        "optional": true,
+        "computed": true,
+        "enum": [
+          "exception"
+        ],
+        "default": "value defaults to exception"
+      },
+      "detail.variations": {
+        "type": "nested:list",
+        "required": true
+      },
+      "detail.variations.criteria": {
+        "type": "nested:single",
+        "optional": true,
+        "validators": [
+          "validates the criteria shape against the server's PolicyAssetGroup.IsValid"
+        ]
+      },
+      "detail.variations.criteria.asset": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.variations.criteria.asset.type": {
+        "type": "string",
+        "required": true
+      },
+      "detail.variations.criteria.combine_with": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.expressions": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.variations.criteria.expressions.expression": {
+        "type": "string",
+        "required": true
+      },
+      "detail.variations.criteria.indexes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.variations.criteria.indexes.id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.indexes.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.criteria.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.variations.effect": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "apply",
+          "exempt"
+        ]
+      },
+      "detail.variations.locked": {
+        "type": "bool",
+        "optional": true
+      },
+      "detail.variations.policy": {
+        "type": "string",
+        "required": true,
+        "custom_type": "jsontypes.NormalizedType"
+      },
+      "detail.variations.priority": {
+        "type": "number",
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_report_template": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.layout_config": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.output_formats": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_target": {
+      "aliases": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.cloud_provider": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.region": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.service": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.solution": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.tags": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true
+      },
+      "detail.type": {
+        "type": "string",
+        "optional": true
+      },
+      "documentation": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "documentation.title": {
+        "type": "string",
+        "required": true
+      },
+      "documentation.url": {
+        "type": "string",
+        "required": true
+      },
+      "environments": {
+        "type": "nested:list",
+        "required": true,
+        "validators": [
+          "list must contain at least 1 elements"
+        ]
+      },
+      "environments.environment": {
+        "type": "string",
+        "required": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_tool": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "detail": {
+        "type": "nested:single",
+        "required": true
+      },
+      "detail.description": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.key": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.consumes": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.sources.consumes.integration": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.integration.type": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.note": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.consumes.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.sources.consumes.schema": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces": {
+        "type": "nested:list",
+        "optional": true
+      },
+      "detail.sources.produces.integration": {
+        "type": "nested:single",
+        "optional": true
+      },
+      "detail.sources.produces.integration.entity_id": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.name": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.path": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.integration.type": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.note": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.sources.produces.path": {
+        "type": "string",
+        "required": true
+      },
+      "detail.sources.produces.schema": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.tool_type": {
+        "type": "string",
+        "optional": true
+      },
+      "detail.tool_version": {
+        "type": "string",
+        "required": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "optional": true,
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "requires_replace": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    }
+  },
+  "data_sources": {
+    "fianu_collection": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_control": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_environment": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_form": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_gate": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_index": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_instance": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_platform": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_policy": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_policy_exception": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_report_template": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_target": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    },
+    "fianu_tool": {
+      "children": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "id": {
+        "type": "string",
+        "computed": true
+      },
+      "metadata": {
+        "type": [
+          "map",
+          "string"
+        ],
+        "computed": true
+      },
+      "name": {
+        "type": "string",
+        "computed": true
+      },
+      "parents": {
+        "type": [
+          "list",
+          "string"
+        ],
+        "computed": true
+      },
+      "path": {
+        "type": "string",
+        "required": true,
+        "validators": [
+          "string length must be between 1 and 255"
+        ]
+      },
+      "uuid": {
+        "type": "string",
+        "computed": true
+      },
+      "version": {
+        "type": "nested:single",
+        "computed": true
+      },
+      "version.semantic": {
+        "type": "string",
+        "computed": true
+      },
+      "version.state": {
+        "type": "string",
+        "computed": true
+      },
+      "version.status": {
+        "type": "string",
+        "computed": true
+      },
+      "version.timestamp": {
+        "type": "string",
+        "computed": true
+      },
+      "version.uuid": {
+        "type": "string",
+        "computed": true
+      }
+    }
+  },
+  "actions": {
+    "fianu_control_test": {
+      "entity_type": {
+        "type": "string",
+        "optional": true,
+        "enum": [
+          "control",
+          "gate"
+        ]
+      },
+      "evaluation": {
+        "type": "nested:list",
+        "required": true
+      },
+      "evaluation.content": {
+        "type": "string",
+        "required": true
+      },
+      "evaluation.engine": {
+        "type": "string",
+        "optional": true
+      },
+      "evaluation.label": {
+        "type": "string",
+        "optional": true
+      },
+      "evaluation.type": {
+        "type": "string",
+        "required": true,
+        "enum": [
+          "data",
+          "detail",
+          "display",
+          "input",
+          "report",
+          "rule",
+          "rule_test"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "required": true
+      },
+      "path": {
+        "type": "string",
+        "required": true
+      }
+    }
+  }
+}

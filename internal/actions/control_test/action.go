@@ -105,6 +105,7 @@ func (a *controlTestAction) Schema(_ context.Context, _ action.SchemaRequest, re
 						"type": schema.StringAttribute{
 							Required: true,
 							Validators: []validator.String{
+								// provider-logic: K7
 								stringvalidator.OneOf(
 									string(pkgvariables.CRRule),
 									string(pkgvariables.CRRuleTest),

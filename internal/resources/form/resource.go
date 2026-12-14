@@ -34,7 +34,6 @@ import (
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
@@ -52,21 +51,6 @@ import (
 )
 
 const entityType = "form"
-
-// elementTypes is the set the server can actually construct. It is deliberately
-// narrower than the form_element_type SQL enum, which also lists `dropdown`:
-// FormElement.GetAsFormElementImpl has no case for DropdownMenu and returns
-// "unsupported form element type", so a dropdown fails inside InsertForm with
-// no attribute path attached. Enumerating the buildable set here turns that
-// into a plan-time error on the right line. Add `dropdown` when the server
-// grows an ElementDropdown, not before.
-var elementTypes = []string{
-	string(db_vars.TextInput),
-	string(db_vars.MultiLineInput),
-	string(db_vars.BooleanToggle),
-	string(db_vars.RadioButton),
-	string(db_vars.Checkboxes),
-}
 
 // Compile-time interface checks.
 var (
@@ -144,10 +128,17 @@ func detailAttribute() schema.SingleNestedAttribute {
 							Required:            true,
 						},
 						"type": schema.StringAttribute{
-							MarkdownDescription: "Element type. One of `text` (single line), `blob` (multi-line), `boolean` (toggle), `radio` (pick one), `checkbox` (pick many).",
+							MarkdownDescription: "Element type. One of `text` (single line), `blob` (multi-line), `boolean` (toggle), `radio` (pick one), `checkbox` (pick many), `dropdown`.",
 							Required:            true,
 							Validators: []validator.String{
-								stringvalidator.OneOf(elementTypes...),
+								stringvalidator.OneOf(
+									string(db_vars.TextInput),
+									string(db_vars.MultiLineInput),
+									string(db_vars.BooleanToggle),
+									string(db_vars.RadioButton),
+									string(db_vars.Checkboxes),
+									string(db_vars.DropdownMenu),
+								),
 							},
 						},
 						"required": schema.BoolAttribute{
@@ -191,6 +182,7 @@ func (r *formResource) Configure(_ context.Context, req resource.ConfigureReques
 // ValidateConfig catches a malformed `options` at plan time. Without it a
 // typo'd jsonencode deploys an element with no options at all, which surfaces
 // later as a question that silently accepts anything.
+// provider-logic: K14
 func (r *formResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg formModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -325,16 +317,7 @@ func (r *formResource) applyPlan(ctx context.Context, plan *formModel) diag.Diag
 
 func (r *formResource) deploy(ctx context.Context, plan formModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal form failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeForm)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeForm, plan.Path.ValueString(), buildEntity(plan), false)
 	if err != nil {
 		diags.AddError("deploy form failed", err.Error())
 		return nil, diags

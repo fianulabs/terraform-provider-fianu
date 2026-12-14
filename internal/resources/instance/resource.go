@@ -31,18 +31,15 @@ package instance
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -54,11 +51,6 @@ import (
 )
 
 const entityType = "instance"
-
-// domainSchemes is what the runtime can actually dial. Left unvalidated, a
-// typo'd scheme deploys fine and fails at request time inside whatever job
-// happens to use the domain first.
-var domainSchemes = []string{"https", "http"}
 
 // Compile-time interface checks.
 var (
@@ -148,9 +140,6 @@ func detailAttribute() schema.SingleNestedAttribute {
 						"scheme": schema.StringAttribute{
 							MarkdownDescription: "URL scheme: `https` or `http`.",
 							Required:            true,
-							Validators: []validator.String{
-								stringvalidator.OneOf(domainSchemes...),
-							},
 						},
 						"designation": schema.StringAttribute{
 							MarkdownDescription: "What this domain is for, e.g. `api`, `ui`, `webhook`. Free-form — the server does not enumerate these, but the runtime selects domains by it.",
@@ -325,16 +314,7 @@ func (r *instanceResource) applyPlan(ctx context.Context, plan *instanceModel) d
 
 func (r *instanceResource) deploy(ctx context.Context, plan instanceModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal instance failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeInstance)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeInstance, plan.Path.ValueString(), buildEntity(plan), false)
 	if err != nil {
 		diags.AddError("deploy instance failed", err.Error())
 		return nil, diags

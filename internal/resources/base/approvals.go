@@ -71,13 +71,6 @@ type ApprovalRequirementModel struct {
 	Count     types.Int64    `tfsdk:"count"`
 }
 
-var approvalSubjectTypes = []string{
-	string(fianu_entities.ApprovalSubjectException), string(fianu_entities.ApprovalSubjectPolicy),
-	string(fianu_entities.ApprovalSubjectControl), string(fianu_entities.ApprovalSubjectGate),
-	string(fianu_entities.ApprovalSubjectDomain), string(fianu_entities.ApprovalSubjectCollection),
-	string(fianu_entities.ApprovalSubjectRelease), string(fianu_entities.ApprovalSubjectAssetUpdate),
-}
-
 // ApprovalsAttribute is the shared `approvals` attribute.
 func ApprovalsAttribute() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
@@ -111,7 +104,12 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 		"subject_types": schema.ListAttribute{
 			MarkdownDescription: "Request kinds the rule applies to; unset means every kind.",
 			Optional:            true, ElementType: types.StringType,
-			Validators: []validator.List{listvalidator.ValueStringsAre(stringvalidator.OneOf(approvalSubjectTypes...))},
+			Validators: []validator.List{listvalidator.ValueStringsAre(stringvalidator.OneOf(
+				string(fianu_entities.ApprovalSubjectException), string(fianu_entities.ApprovalSubjectPolicy),
+				string(fianu_entities.ApprovalSubjectControl), string(fianu_entities.ApprovalSubjectGate),
+				string(fianu_entities.ApprovalSubjectDomain), string(fianu_entities.ApprovalSubjectCollection),
+				string(fianu_entities.ApprovalSubjectRelease), string(fianu_entities.ApprovalSubjectAssetUpdate),
+			))},
 		},
 		"history": schema.SingleNestedAttribute{
 			MarkdownDescription: "What counts as the same finding for `$history.occurrence`.",
@@ -155,7 +153,6 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 			Attributes: map[string]schema.Attribute{
 				"combine_with": schema.StringAttribute{
 					MarkdownDescription: "`AND` (default) or `OR`.", Optional: true,
-					Validators: []validator.String{stringvalidator.OneOf("AND", "OR")},
 				},
 				"expressions": schema.ListAttribute{
 					MarkdownDescription: "CEL expressions, e.g. `$history.occurrence >= 3`.",

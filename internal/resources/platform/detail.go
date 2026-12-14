@@ -33,57 +33,6 @@ import (
 // with jsonencode, the same treatment fianu_entity_pod.value gets — their
 // shapes are provider-defined and can't be typed in HCL.
 
-// Enum value lists, taken from external/db/variables/types.go rather than
-// restated as literals, so a new server-side value is a compile error here
-// instead of a silent plan-time rejection.
-var (
-	healthSeverities = []string{
-		string(db_vars.PlatformHealthSeverityPending),
-		string(db_vars.PlatformHealthSeverityInfo),
-		string(db_vars.PlatformHealthSeverityWarning),
-		string(db_vars.PlatformHealthSeverityError),
-		string(db_vars.PlatformHealthSeverityCritical),
-	}
-	rotationModes = []string{
-		string(db_vars.RotationModeProactive),
-		string(db_vars.RotationModeReactive),
-		string(db_vars.RotationModeManual),
-		string(db_vars.RotationModeDisabled),
-	}
-	errorClasses = []string{
-		string(db_vars.PlatformErrorClassAuth),
-		string(db_vars.PlatformErrorClassPermission),
-		string(db_vars.PlatformErrorClassRateLimit),
-		string(db_vars.PlatformErrorClassQuota),
-		string(db_vars.PlatformErrorClassNotFound),
-		string(db_vars.PlatformErrorClassTransient),
-		string(db_vars.PlatformErrorClassInvalidRequest),
-		string(db_vars.PlatformErrorClassConflict),
-		string(db_vars.PlatformErrorClassServer),
-		string(db_vars.PlatformErrorClassUnknown),
-	}
-	errorActions = []string{
-		string(db_vars.PlatformErrorActionRetry),
-		string(db_vars.PlatformErrorActionFail),
-		string(db_vars.PlatformErrorActionIgnore),
-		string(db_vars.PlatformErrorActionReauth),
-		string(db_vars.PlatformErrorActionBackoff),
-	}
-	logLevels = []string{
-		string(db_vars.PlatformLogLevelDebug),
-		string(db_vars.PlatformLogLevelInfo),
-		string(db_vars.PlatformLogLevelWarning),
-		string(db_vars.PlatformLogLevelError),
-		string(db_vars.PlatformLogLevelCritical),
-	}
-	piiModes = []string{
-		string(db_vars.PlatformPIIModeRedact),
-		string(db_vars.PlatformPIIModeHash),
-		string(db_vars.PlatformPIIModeEncrypt),
-		string(db_vars.PlatformPIIModeAllow),
-	}
-)
-
 type endpointDefaultsModel struct {
 	BaseURL        types.String `tfsdk:"base_url"`
 	DefaultHeaders types.String `tfsdk:"default_headers"`
@@ -172,9 +121,6 @@ func healthChecksAttribute() schema.ListNestedAttribute {
 				"http_method": schema.StringAttribute{
 					MarkdownDescription: "HTTP method for the probe request.",
 					Required:            true,
-					Validators: []validator.String{
-						stringvalidator.OneOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"),
-					},
 				},
 				"endpoint_template": schema.StringAttribute{
 					MarkdownDescription: "Path appended to the platform's base URL, e.g. `/rate_limit`.",
@@ -211,7 +157,13 @@ func healthChecksAttribute() schema.ListNestedAttribute {
 				"severity": schema.StringAttribute{
 					MarkdownDescription: "How bad a failure of this check is. One of `pending`, `info`, `warning`, `error`, `critical`.",
 					Optional:            true,
-					Validators:          []validator.String{stringvalidator.OneOf(healthSeverities...)},
+					Validators: []validator.String{stringvalidator.OneOf(
+						string(db_vars.PlatformHealthSeverityPending),
+						string(db_vars.PlatformHealthSeverityInfo),
+						string(db_vars.PlatformHealthSeverityWarning),
+						string(db_vars.PlatformHealthSeverityError),
+						string(db_vars.PlatformHealthSeverityCritical),
+					)},
 				},
 				"enabled": schema.BoolAttribute{
 					MarkdownDescription: "Whether this check runs. Omitted means off, matching the server's zero value.",
@@ -230,7 +182,12 @@ func credentialPolicyAttribute() schema.SingleNestedAttribute {
 			"rotation": schema.StringAttribute{
 				MarkdownDescription: "Rotation stance. One of `proactive`, `reactive`, `manual`, `disabled`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf(rotationModes...)},
+				Validators: []validator.String{stringvalidator.OneOf(
+					string(db_vars.RotationModeProactive),
+					string(db_vars.RotationModeReactive),
+					string(db_vars.RotationModeManual),
+					string(db_vars.RotationModeDisabled),
+				)},
 			},
 			"grace_period_seconds": schema.Int64Attribute{
 				MarkdownDescription: "Clock-skew buffer applied around credential expiry.",
@@ -273,12 +230,29 @@ func errorMappingsAttribute() schema.ListNestedAttribute {
 				"classification": schema.StringAttribute{
 					MarkdownDescription: "Fianu error class. One of `auth`, `permission`, `rate_limit`, `quota`, `not_found`, `transient`, `invalid_request`, `conflict`, `server`, `unknown`.",
 					Required:            true,
-					Validators:          []validator.String{stringvalidator.OneOf(errorClasses...)},
+					Validators: []validator.String{stringvalidator.OneOf(
+						string(db_vars.PlatformErrorClassAuth),
+						string(db_vars.PlatformErrorClassPermission),
+						string(db_vars.PlatformErrorClassRateLimit),
+						string(db_vars.PlatformErrorClassQuota),
+						string(db_vars.PlatformErrorClassNotFound),
+						string(db_vars.PlatformErrorClassTransient),
+						string(db_vars.PlatformErrorClassInvalidRequest),
+						string(db_vars.PlatformErrorClassConflict),
+						string(db_vars.PlatformErrorClassServer),
+						string(db_vars.PlatformErrorClassUnknown),
+					)},
 				},
 				"action": schema.StringAttribute{
 					MarkdownDescription: "What to do when this rule matches. One of `retry`, `fail`, `ignore`, `reauth`, `backoff`.",
 					Required:            true,
-					Validators:          []validator.String{stringvalidator.OneOf(errorActions...)},
+					Validators: []validator.String{stringvalidator.OneOf(
+						string(db_vars.PlatformErrorActionRetry),
+						string(db_vars.PlatformErrorActionFail),
+						string(db_vars.PlatformErrorActionIgnore),
+						string(db_vars.PlatformErrorActionReauth),
+						string(db_vars.PlatformErrorActionBackoff),
+					)},
 				},
 				"is_terminal": schema.BoolAttribute{
 					MarkdownDescription: "Whether this failure ends the operation rather than being retried.",
@@ -301,12 +275,23 @@ func auditPolicyAttribute() schema.SingleNestedAttribute {
 			"level": schema.StringAttribute{
 				MarkdownDescription: "Log level. One of `debug`, `info`, `warning`, `error`, `critical`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf(logLevels...)},
+				Validators: []validator.String{stringvalidator.OneOf(
+					string(db_vars.PlatformLogLevelDebug),
+					string(db_vars.PlatformLogLevelInfo),
+					string(db_vars.PlatformLogLevelWarning),
+					string(db_vars.PlatformLogLevelError),
+					string(db_vars.PlatformLogLevelCritical),
+				)},
 			},
 			"pii_handling": schema.StringAttribute{
 				MarkdownDescription: "How personally identifiable information in logs is treated. One of `redact`, `hash`, `encrypt`, `allow`.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.OneOf(piiModes...)},
+				Validators: []validator.String{stringvalidator.OneOf(
+					string(db_vars.PlatformPIIModeRedact),
+					string(db_vars.PlatformPIIModeHash),
+					string(db_vars.PlatformPIIModeEncrypt),
+					string(db_vars.PlatformPIIModeAllow),
+				)},
 			},
 			"redact_fields": schema.ListAttribute{
 				MarkdownDescription: "Field names to redact before logs are written.",

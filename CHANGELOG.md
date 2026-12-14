@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `fianu_policy` and `fianu_policy_exception`: `detail.variations[].policy` must be valid JSON. Before, an empty string or invalid JSON was sent as `{}` with no error. Write `policy = "{}"` or `jsonencode({})` for an empty body.
+
+### Changed
+
+- Every deploy sends deployment mode `overwrite`. An attribute removed from HCL is now removed on the server. Before, `fianu_control` kept it.
+- Enum lists come from core. `fianu_notification` recipients and channels, and `fianu_platform` and approval enums, read core's constants, and `fianu_form` element `type` accepts `dropdown`.
+- The server validates fields that the provider no longer checks at plan time: `combine_with`, `output_formats`, domain `scheme`, health-check `http_method`, source `note` and `integration.type`, and a policy variation's asset type. A bad value now fails at apply, with the server's error.
+
 ## [0.5.0] - 2026-10-04
 
 ### Added

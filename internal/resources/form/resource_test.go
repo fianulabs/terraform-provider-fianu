@@ -388,44 +388,6 @@ resource "fianu_form" "review" {
 }
 `
 
-// TestAccFianuForm_RejectsUnsupportedElementType guards the narrowed enum.
-// `dropdown` is in the SQL enum but GetAsFormElementImpl cannot build it, so
-// without the plan-time check it fails deep inside InsertForm with no attribute
-// path to point at.
-func TestAccFianuForm_RejectsUnsupportedElementType(t *testing.T) {
-	stub := newFormStub(t)
-	defer stub.server.Close()
-	setEnv(t, stub)
-
-	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: protoV6Factories(),
-		Steps: []resource.TestStep{
-			{
-				Config:      testAccConfigFormDropdown,
-				ExpectError: regexp.MustCompile(`Attribute detail\.elements\[0\]\.type value must be one of`),
-			},
-		},
-	})
-}
-
-const testAccConfigFormDropdown = `
-provider "fianu" {}
-
-resource "fianu_form" "review" {
-  path = "test.form.review"
-  name = "Change Review"
-
-  detail = {
-    elements = [
-      {
-        name = "Pick one"
-        type = "dropdown"
-      },
-    ]
-  }
-}
-`
-
 // TestAccFianuForm_RejectsEmptyElements pins the list-size validator.
 // Form.Validate returns "form must have at least one element", but only after
 // the round trip; catching it at plan time keeps the error on the right line.

@@ -33,18 +33,14 @@ import (
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/fianulabs/terraform-provider-fianu/internal/resources/base"
@@ -112,9 +108,6 @@ func detailAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Formats this template can render to. Defaults server-side to `[\"pdf\", \"html\", \"json\"]` when omitted.",
 				Optional:            true,
 				ElementType:         types.StringType,
-				Validators: []validator.List{
-					listvalidator.ValueStringsAre(stringvalidator.OneOf("pdf", "html", "json")),
-				},
 			},
 		},
 	}
@@ -142,6 +135,7 @@ func (r *reportTemplateResource) Configure(_ context.Context, req resource.Confi
 // ValidateConfig rejects a layout_config that isn't a JSON object at plan
 // time. Without it a typo'd jsonencode deploys a template with an empty
 // layout, which renders an empty report rather than failing.
+// provider-logic: K14
 func (r *reportTemplateResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg reportTemplateModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -269,16 +263,7 @@ func (r *reportTemplateResource) applyPlan(ctx context.Context, plan *reportTemp
 
 func (r *reportTemplateResource) deploy(ctx context.Context, plan reportTemplateModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal report template failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := entityType
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeReportTemplate, plan.Path.ValueString(), buildEntity(plan), false)
 	if err != nil {
 		diags.AddError("deploy report template failed", err.Error())
 		return nil, diags

@@ -5,8 +5,10 @@ package policy
 
 import (
 	"encoding/json"
+	"fmt"
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -28,7 +30,7 @@ type variationModel struct {
 	// string because the shape is per-control (whatever the control's
 	// policy_template declares as `measures`) and HCL can't express truly
 	// dynamic maps without losing schema validation entirely.
-	Policy types.String `tfsdk:"policy"`
+	Policy jsontypes.Normalized `tfsdk:"policy"`
 }
 
 func variationsAttribute() schema.ListNestedAttribute {
@@ -58,6 +60,7 @@ func variationsAttribute() schema.ListNestedAttribute {
 				"policy": schema.StringAttribute{
 					MarkdownDescription: "JSON-encoded map of metric overrides keyed by the control's policy_template measure names. Use `jsonencode({ required = true, vulnerabilities = { critical = { maximum = 0 } } })` to author.",
 					Required:            true,
+					CustomType:          jsontypes.NormalizedType{},
 				},
 				"criteria": base.CriteriaAttribute("policy"),
 			},
@@ -68,32 +71,31 @@ func variationsAttribute() schema.ListNestedAttribute {
 // buildVariations translates HCL-side variations into the wire shape. An
 // empty/nil input maps to an empty slice (not nil) so the server sees the
 // `policy` JSON key with a stable shape.
-func buildVariations(in []variationModel) []fianu_entities.PolicyVariation {
+func buildVariations(in []variationModel) ([]fianu_entities.PolicyVariation, error) {
 	out := make([]fianu_entities.PolicyVariation, len(in))
 	for i, v := range in {
+		detail, err := parsePolicyDetail(v.Policy.ValueString())
+		if err != nil {
+			return nil, fmt.Errorf("variations[%d].policy: %w", i, err)
+		}
 		out[i] = fianu_entities.PolicyVariation{
 			PolicyEffect: fianu_entities.PolicyEffect(v.Effect.ValueString()),
 			Priority:     int(v.Priority.ValueInt64()),
 			Locked:       v.Locked.ValueBool(),
-			Policy:       parsePolicyDetail(v.Policy.ValueString()),
+			Policy:       detail,
 			Criteria:     v.Criteria.ToEntity(),
 		}
 	}
-	return out
+	return out, nil
 }
 
-// parsePolicyDetail decodes the user-authored JSON blob into a
-// map[string]any. Invalid JSON falls back to an empty map; the server will
-// reject the deploy with a clearer error than swallowing it here would.
-// Plan-time validation could enforce JSON syntax, but doing so requires
-// custom validators — left as a follow-up.
-func parsePolicyDetail(s string) fianu_entities.PolicyVariationDetail {
-	if s == "" {
-		return fianu_entities.PolicyVariationDetail{}
-	}
+// parsePolicyDetail decodes the user-authored JSON object. jsontypes rejects
+// invalid JSON at plan time; this still catches valid JSON that is not an
+// object, such as `[]`.
+func parsePolicyDetail(s string) (fianu_entities.PolicyVariationDetail, error) {
 	var out fianu_entities.PolicyVariationDetail
 	if err := json.Unmarshal([]byte(s), &out); err != nil {
-		return fianu_entities.PolicyVariationDetail{}
+		return nil, err
 	}
-	return out
+	return out, nil
 }

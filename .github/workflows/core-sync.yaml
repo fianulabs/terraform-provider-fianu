@@ -1,0 +1,184 @@
+name: core-sync
+
+# Moves the core pin to the version production runs, and keeps one `sync/core`
+# PR open for it. The repo is public: the PR body names the core version, the
+# schema class and core JSON key names only, never core code or messages.
+on:
+  repository_dispatch:
+    types:
+      - core-release
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+# The App token pushes, opens the PR and reads core-deploy. GITHUB_TOKEN only
+# reads the repo and opens the failure alert.
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: core-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # The dev-bot key lives only here: deployment branches = main.
+    environment: automation
+    env:
+      GOPRIVATE: github.com/fianulabs
+    steps:
+      - name: Fail when the dev-bot secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.BOT_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::BOT_APP_ID is empty. It lives only in the automation environment, which admits main."; exit 1; }
+
+      - name: Get GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            terraform-provider-fianu
+            core
+            core-deploy
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      - name: Setup Go with private-module auth
+        uses: ./.github/actions/setup-go
+        with:
+          gh-access-token: ${{ steps.app-token.outputs.token }}
+
+      - name: Compare production core with the pin
+        id: version
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          want=$(bash .github/scripts/prod-core-version.sh)
+          have=$(go list -m -f '{{.Version}}' github.com/fianulabs/core/v2)
+          echo "want=$want" >> "$GITHUB_OUTPUT"
+          # A plain assignment, so an invalid version (exit 2) fails the step.
+          cmp=$(go run ./tools/semvercmp "$want" "$have")
+          if [ "$cmp" = 1 ]; then
+            echo "bump=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Production runs core $want. The pin $have is not older. Nothing to do."
+            # A human PR to main brought the pin up to date, so the sync PR is stale.
+            if [ "$(gh pr view sync/core --json state --jq .state 2>/dev/null)" = OPEN ]; then
+              gh pr close sync/core --delete-branch --comment "main already pins core $have, which production runs."
+            fi
+          fi
+
+      - name: Bump core
+        if: steps.version.outputs.bump == 'true'
+        env:
+          WANT: ${{ steps.version.outputs.want }}
+        run: |
+          go get "github.com/fianulabs/core/v2@$WANT"
+          go mod tidy
+
+      # The class is the highest of: build, schema diff, core-key coverage.
+      - name: Classify the change
+        id: classify
+        if: steps.version.outputs.bump == 'true'
+        run: |
+          reasons="$RUNNER_TEMP/reasons.md"
+          : > "$reasons"
+          class=breaking
+          if go build ./... && go generate ./...; then
+            git show HEAD:schema/provider.json > "$RUNNER_TEMP/old-schema.json"
+            class=$(go run ./tools/schemadiff "$RUNNER_TEMP/old-schema.json" schema/provider.json)
+            [ "$class" != breaking ] || echo "- The schema diff is breaking. See the sync run." >> "$reasons"
+          else
+            echo "- The build or go generate failed. See the sync run." >> "$reasons"
+          fi
+          if ! go test ./internal/coverage -run TestCoverage > "$RUNNER_TEMP/coverage.txt" 2>&1; then
+            cat "$RUNNER_TEMP/coverage.txt"
+            class=breaking
+            # Keep "<resource> <core key>: <problem>" lines only, so no core code reaches the public PR.
+            grep -oE 'fianu_[a-z_]+ [^ ]+: .+' "$RUNNER_TEMP/coverage.txt" | sed 's/^/- /' >> "$reasons" \
+              || echo "- TestCoverage failed. See the sync run." >> "$reasons"
+          fi
+          echo "class=$class" >> "$GITHUB_OUTPUT"
+          echo "::notice::Schema class: $class"
+
+      - name: Fail when the sync touched more than the pin, schema and docs
+        if: steps.version.outputs.bump == 'true'
+        run: |
+          extra=$(git status --porcelain --untracked-files=all | cut -c4- \
+            | grep -vE '^(go\.mod|go\.sum|schema/provider\.json|docs/.*)$' || true)
+          if [ -n "$extra" ]; then
+            echo "::error::The sync changed files outside go.mod, go.sum, schema/provider.json and docs/:"
+            echo "$extra"
+            exit 1
+          fi
+
+      - name: Commit and push sync/core
+        id: push
+        if: steps.version.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
+          WANT: ${{ steps.version.outputs.want }}
+          CLASS: ${{ steps.classify.outputs.class }}
+        run: |
+          bot_id=$(gh api "/users/$BOT" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "${bot_id}+${BOT}@users.noreply.github.com"
+          git add -A
+          git commit -m "deps(core): sync to $WANT ($CLASS)"
+          bash .github/scripts/sync-push.sh "$BOT" "$WANT"
+          # sync-push.sh leaves a branch with human commits alone; only touch the PR when it pushed.
+          if [ "$(git ls-remote origin refs/heads/sync/core | cut -f1)" = "$(git rev-parse HEAD)" ]; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the sync PR
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          WANT: ${{ steps.version.outputs.want }}
+          CLASS: ${{ steps.classify.outputs.class }}
+        run: |
+          title="deps(core): sync to $WANT"
+          body="Core $WANT (last successful production rollout). Schema class: $CLASS."
+          if [ "$CLASS" = breaking ]; then
+            body+=$'\n\n'"$(cat "$RUNNER_TEMP/reasons.md")"
+            body+=$'\n\nNeeds a human: expose each key or add an omit entry with a reason in schema/coverage.json.'
+          fi
+          if [ "$(gh pr view sync/core --json state --jq .state 2>/dev/null)" = OPEN ]; then
+            gh pr edit sync/core --title "$title" --body "$body"
+          else
+            gh pr create --base main --head sync/core --title "$title" --body "$body"
+          fi
+          # Auto-merge patch and minor syncs. A breaking push must also cancel auto-merge
+          # that an earlier non-breaking run turned on.
+          [ "$CLASS" = breaking ] || gh pr merge sync/core --auto --squash
+          if [ "$CLASS" = breaking ] && [ "$(gh pr view sync/core --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
+            gh pr merge sync/core --disable-auto
+          fi
+
+      # The main checkout may not have run (preflight or token failure), so
+      # fetch the alert script on its own with GITHUB_TOKEN.
+      - name: Check out the alert script
+        if: failure()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .alert
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Alert on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .alert/.github/scripts/alert.sh "core sync failed" "$RUN_URL"

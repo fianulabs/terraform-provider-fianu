@@ -81,6 +81,26 @@ func TestAccFianuControl_CreateReadDestroy(t *testing.T) {
 	}
 }
 
+// TestAccFianuControl_SendsOverwrite guards D6: without a deployment mode the
+// server applies a partial update, so an attribute removed from HCL stays set.
+func TestAccFianuControl_SendsOverwrite(t *testing.T) {
+	stub := newConsoleStub(t)
+	defer stub.server.Close()
+
+	t.Setenv("TF_ACC", "1")
+	t.Setenv("FIANU_HOST", stub.server.URL+"/")
+	t.Setenv("FIANU_TOKEN", "test-bearer")
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps:                    []resource.TestStep{{Config: testAccConfigBasicControl}},
+	})
+
+	if got := stub.deploymentMode.Load(); got != transportv1.DeploymentModeOverwrite {
+		t.Fatalf("deploymentMode = %v, want %q", got, transportv1.DeploymentModeOverwrite)
+	}
+}
+
 const testAccConfigBasicControl = `
 provider "fianu" {}
 
@@ -138,6 +158,9 @@ type consoleStub struct {
 	// from the X-Fianu-Raw-Content header on a /entities/artifacts/test call.
 	// Lets action-trigger tests assert which entity the action ran against.
 	capturedTestEntity atomic.Value // *fianu_entities.Control
+
+	// deploymentMode is the deploymentMode of the most recent deploy request.
+	deploymentMode atomic.Value // transportv1.DeploymentMode
 }
 
 func newConsoleStub(t *testing.T) *consoleStub {
@@ -152,6 +175,7 @@ func newConsoleStub(t *testing.T) *consoleStub {
 		// (for byte-for-byte assertions), and decoded Control (for shape
 		// assertions) out of the multipart form in one pass.
 		req, rawBytes, entity := decodeMultipartEntity(r)
+		stub.deploymentMode.Store(req.DeploymentMode)
 		path := ""
 		if req.General.Path != nil {
 			path = *req.General.Path

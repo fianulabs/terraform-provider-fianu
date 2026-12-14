@@ -360,65 +360,37 @@ resource "fianu_policy" "bad" {
 	}
 }
 
-// TestAccFianuPolicy_VariationsRequireAsset covers the policy-level
-// ValidateConfig that mirrors `allVariationsHaveCriteriaAsset`. Catches the
-// two cases the per-criteria validator can't: indexes-only without asset,
-// and variations with no criteria block at all.
-func TestAccFianuPolicy_VariationsRequireAsset(t *testing.T) {
+// TestAccFianuPolicy_InvalidJSONFails guards D3: an invalid variation body
+// used to deploy as `{}`. jsontypes now rejects it at plan time.
+func TestAccFianuPolicy_InvalidJSONFails(t *testing.T) {
+	stub := newPolicyStub(t)
+	defer stub.server.Close()
+
 	t.Setenv("TF_ACC", "1")
+	t.Setenv("FIANU_HOST", stub.server.URL)
+	t.Setenv("FIANU_TOKEN", "test-bearer")
 
-	cases := []struct {
-		name   string
-		config string
-	}{
-		{
-			name: "indexes-only without asset.type",
-			config: `
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{{
+			Config: `
 provider "fianu" {}
 resource "fianu_policy" "bad" {
-  path = "test.policy.bad"
-  name = "Bad"
+  path = "test.policy.badjson"
+  name = "Bad JSON"
   detail = {
     type = "standard"
     control = { path = "test.control.basic" }
     variations = [{
-      criteria = { indexes = [{ path = "f.idx.foo" }] }
-      policy = jsonencode({ required = true })
+      criteria = { asset = { type = "repository" } }
+      policy   = "{required: true"
     }]
   }
 }
 `,
-		},
-		{
-			name: "variation with no criteria block",
-			config: `
-provider "fianu" {}
-resource "fianu_policy" "bad" {
-  path = "test.policy.bad"
-  name = "Bad"
-  detail = {
-    type = "standard"
-    control = { path = "test.control.basic" }
-    variations = [{
-      policy = jsonencode({ required = true })
-    }]
-  }
-}
-`,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				ProtoV6ProviderFactories: protoV6Factories(),
-				Steps: []resource.TestStep{{
-					Config:      tc.config,
-					ExpectError: regexp.MustCompile(`(?s)variation.*needs.*asset`),
-				}},
-			})
-		})
-	}
+			ExpectError: regexp.MustCompile(`Invalid JSON`),
+		}},
+	})
 }
 
 const testAccConfigFullSpecPolicy = `

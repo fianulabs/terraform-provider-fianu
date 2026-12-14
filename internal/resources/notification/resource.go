@@ -28,6 +28,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	entity_pods "github.com/fianulabs/core/v2/external/db/types/fianu/entities/pods"
@@ -132,7 +133,7 @@ func (r *notificationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Required:            true,
 				PlanModifiers:       requiresReplace,
 				Validators: []validator.String{
-					stringvalidator.OneOf(podTypeStrings()...),
+					stringvalidator.OneOf(strs(db_vars.NotificationPodTypes())...),
 				},
 			},
 			"key": schema.StringAttribute{
@@ -174,7 +175,7 @@ func (r *notificationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:            true,
 				ElementType:         types.StringType,
 				Validators: []validator.List{
-					listvalidator.ValueStringsAre(stringvalidator.OneOf(recipientStrings()...)),
+					listvalidator.ValueStringsAre(stringvalidator.OneOf(strs(pkgvars.Recipients())...)),
 				},
 			},
 			"channels": schema.ListAttribute{
@@ -182,7 +183,7 @@ func (r *notificationResource) Schema(_ context.Context, _ resource.SchemaReques
 				Optional:            true,
 				ElementType:         types.StringType,
 				Validators: []validator.List{
-					listvalidator.ValueStringsAre(stringvalidator.OneOf(channelStrings()...)),
+					listvalidator.ValueStringsAre(stringvalidator.OneOf(strs(pkgvars.Channels())...)),
 				},
 			},
 
@@ -349,7 +350,7 @@ func (r *notificationResource) ImportState(ctx context.Context, req resource.Imp
 		resp.Diagnostics.AddError("invalid import id", err.Error())
 		return
 	}
-	if !db_vars.PodType(podType).IsValid() || !isNotificationPodType(podType) {
+	if !slices.Contains(db_vars.NotificationPodTypes(), db_vars.PodType(podType)) {
 		resp.Diagnostics.AddError("invalid import id",
 			fmt.Sprintf("%q is not a notification pod type; import it as fianu_entity_pod instead", podType))
 		return

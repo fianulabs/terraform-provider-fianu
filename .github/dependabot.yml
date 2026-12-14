@@ -15,13 +15,11 @@ updates:
     commit-message:
       prefix: "deps"
       include: scope
+    # core-sync.yaml owns the core pin: it follows the version production
+    # runs, not the newest tag.
+    ignore:
+      - dependency-name: "github.com/fianulabs/*"
     groups:
-      # SDK bumps (fianulabs/core/v2 + sibling modules) cluster together so they
-      # land as one PR — the provider's wire surface is tightly coupled to this
-      # SDK, and reviewing them in isolation hides cross-cutting breakage.
-      fianulabs-sdk:
-        patterns:
-          - "github.com/fianulabs/*"
       # terraform-plugin-framework + adjacent libs. Patch/minor bumps are
       # almost always safe and noisy when reviewed individually.
       terraform-plugin:

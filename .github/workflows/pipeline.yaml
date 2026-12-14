@@ -5,8 +5,12 @@ on:
     tags:
       - 'v*'
 
+# The read-only App token fetches private modules. GITHUB_TOKEN creates the
+# release and opens the failure alert. The bypass-capable dev-bot key never
+# reaches this workflow.
 permissions:
   contents: write
+  issues: write
 
 jobs:
   release:
@@ -15,19 +19,23 @@ jobs:
     # fits in ubuntu-latest's ~14GB disk without needing a larger SKU.
     runs-on: ubuntu-latest
     steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.F_GH_DEV_BOT_APP_ID }}
-          private-key: ${{ secrets.F_GH_DEV_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
       # Checkout must precede the local composite below — the runner needs
       # to read .github/actions/setup-go/action.yaml off the working tree
       # to even start the composite.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
 
@@ -41,7 +49,7 @@ jobs:
           gh-access-token: ${{ steps.app-token.outputs.token }}
 
       - name: Import GPG key
-        uses: crazy-max/ghaction-import-gpg@v7
+        uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
         id: import_gpg
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -64,11 +72,29 @@ jobs:
       # `release --clean` (no --snapshot) makes goreleaser publish the zips,
       # SHA256SUMS, signature, and manifest as a GitHub Release on the tag.
       - name: GoReleaser → GitHub Release
-        uses: goreleaser/goreleaser-action@v7
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: latest
           args: release --clean
         env:
           GOPRIVATE: github.com/fianulabs
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The main checkout may not have run (preflight or token failure), so
+      # fetch the alert script on its own with GITHUB_TOKEN.
+      - name: Check out the alert script
+        if: failure()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .alert
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Alert on a failed release
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .alert/.github/scripts/alert.sh "release ${GITHUB_REF_NAME} failed" "$RUN_URL"

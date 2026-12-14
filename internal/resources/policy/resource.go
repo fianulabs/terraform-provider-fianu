@@ -34,12 +34,10 @@ package policy
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
@@ -57,11 +55,10 @@ import (
 
 // Compile-time interface checks.
 var (
-	_ resource.Resource                   = (*policyResource)(nil)
-	_ resource.ResourceWithConfigure      = (*policyResource)(nil)
-	_ resource.ResourceWithImportState    = (*policyResource)(nil)
-	_ resource.ResourceWithIdentity       = (*policyResource)(nil)
-	_ resource.ResourceWithValidateConfig = (*policyResource)(nil)
+	_ resource.Resource                = (*policyResource)(nil)
+	_ resource.ResourceWithConfigure   = (*policyResource)(nil)
+	_ resource.ResourceWithImportState = (*policyResource)(nil)
+	_ resource.ResourceWithIdentity    = (*policyResource)(nil)
 )
 
 // NewResource is the factory the provider package registers for fianu_policy.
@@ -161,7 +158,8 @@ func typeAttribute(k policyKind) schema.StringAttribute {
 	attr := schema.StringAttribute{
 		MarkdownDescription: k.typeDescription,
 		Required:            k.defaultPolicyType == "",
-		Validators:          []validator.String{stringvalidator.OneOf(k.allowedPolicyTypes...)},
+		// provider-logic: K5
+		Validators: []validator.String{stringvalidator.OneOf(k.allowedPolicyTypes...)},
 	}
 	if k.defaultPolicyType != "" {
 		attr.Optional = true
@@ -301,46 +299,6 @@ func (r *policyResource) ImportState(ctx context.Context, req resource.ImportSta
 	})...)
 }
 
-// ValidateConfig enforces the policy-level binding rule from the server's
-// `PolicyIsValid` (`core/external/db/types/fianu/entities/policy.go`): when
-// `Detail.Assets` is empty, every variation must carry
-// `criteria.asset.type` (`allVariationsHaveCriteriaAsset`). `fianu_policy`'s
-// schema has no top-level assets/override attribute, so the only path that
-// satisfies the rule is per-variation asset binding — including on
-// indexes-only variations, which the per-criteria validator (which calls
-// `PolicyAssetGroup.IsValid` directly) doesn't reject on its own.
-//
-// Mirrors the server check rather than calls it directly because
-// `PolicyIsValid` depends on control entity-ID resolution (server-side) and
-// would error on fields the provider can't populate at plan time.
-func (r *policyResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var cfg policyModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	variationsPath := path.Root("detail").AtName("variations")
-	for i, v := range cfg.Detail.Variations {
-		entry := variationsPath.AtListIndex(i)
-		if v.Criteria == nil {
-			resp.Diagnostics.AddAttributeError(
-				entry,
-				"variation missing criteria.asset.type",
-				"fianu_policy has no top-level `assets`/`override` attribute, so every variation needs `criteria = { asset = { type = \"<asset_type>\" } }`. Without it the server rejects the deploy with `policy has no asset binding`.",
-			)
-			continue
-		}
-		if v.Criteria.Asset == nil || v.Criteria.Asset.Type.IsNull() || v.Criteria.Asset.Type.IsUnknown() || v.Criteria.Asset.Type.ValueString() == "" {
-			resp.Diagnostics.AddAttributeError(
-				entry.AtName("criteria"),
-				"variation criteria missing asset.type",
-				"fianu_policy has no top-level `assets`/`override` attribute, so every variation needs `criteria.asset.type` set (including indexes-only variations). Without it the server rejects the deploy with `policy has no asset binding`.",
-			)
-		}
-	}
-}
-
 // deployPolicy is the shared Create/Update body. Marshals the entity to JSON,
 // builds the General envelope, and POSTs to /api/entities/artifacts/deploy.
 func (r *policyResource) deployPolicy(ctx context.Context, plan policyModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
@@ -350,20 +308,7 @@ func (r *policyResource) deployPolicy(ctx context.Context, plan policyModel) (*t
 		diags.AddError("invalid "+r.kind.entityType+" configuration", err.Error())
 		return nil, diags
 	}
-	entityJSON, err := json.Marshal(entity)
-	if err != nil {
-		diags.AddError("marshal entity failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(r.kind.dbType)
-	path := plan.Path.ValueString()
-	deployReq := transportv1.DeployEntityFileRequest{
-		General: fianu.General{
-			EntityType: &entityTypeStr,
-			Path:       &path,
-		},
-	}
-	deployResp, err := r.client.DeployEntityFile(ctx, deployReq, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, r.kind.dbType, plan.Path.ValueString(), entity, false)
 	if err != nil {
 		diags.AddError("deploy "+r.kind.entityType+" failed", err.Error())
 		return nil, diags
@@ -399,7 +344,11 @@ func buildEntity(k policyKind, plan policyModel) (*fianu_entities.Policy, error)
 		s := v.ValueString()
 		p.Detail.Control.EntityID = &s
 	}
-	p.Detail.Variations = buildVariations(plan.Detail.Variations)
+	variations, err := buildVariations(plan.Detail.Variations)
+	if err != nil {
+		return nil, err
+	}
+	p.Detail.Variations = variations
 
 	return p, nil
 }

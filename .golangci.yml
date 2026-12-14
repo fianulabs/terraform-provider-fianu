@@ -17,7 +17,18 @@ linters:
     - revive
     - unconvert
     - prealloc
+    - forbidigo
   settings:
+    # Tripwires, not guarantees: core owns CEL handling (incident 2026-12-10).
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^cel\.ParseExpression$'
+          pkg: '^github\.com/fianulabs/core/v2/external/pkg/cel$'
+          msg: send CEL to the server unchanged; core owns CEL handling (incident 2026-12-10)
+        - pattern: '^entities\.Policy\.Prepare$'
+          pkg: '^github\.com/fianulabs/core/v2/external/db/types/fianu/entities$'
+          msg: Prepare rewrites CEL; the server prepares policies
     errcheck:
       check-type-assertions: false
       check-blank: false

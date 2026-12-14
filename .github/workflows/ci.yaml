@@ -18,25 +18,32 @@ concurrency:
 jobs:
   build:
     name: build + vet
-    # Skip on fork PRs: secrets (the F_GH_DEV_BOT app credentials) aren't
+    # Skip on fork PRs: secrets (the read-only App credentials) aren't
     # injected into fork-PR runs, so private-SDK auth would fail. Skipping
     # surfaces as a "skipped" status check rather than a red failure.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.F_GH_DEV_BOT_APP_ID }}
-          private-key: ${{ secrets.F_GH_DEV_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          # PR CI only reads. A read-only token cannot use the App's merge bypass.
+          repositories: terraform-provider-fianu,core
+          permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
       # to read .github/actions/setup-go/action.yaml off the working tree
       # to even start the composite.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
 
@@ -58,25 +65,32 @@ jobs:
 
   lint:
     name: golangci-lint
-    # Skip on fork PRs: secrets (the F_GH_DEV_BOT app credentials) aren't
+    # Skip on fork PRs: secrets (the read-only App credentials) aren't
     # injected into fork-PR runs, so private-SDK auth would fail. Skipping
     # surfaces as a "skipped" status check rather than a red failure.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.F_GH_DEV_BOT_APP_ID }}
-          private-key: ${{ secrets.F_GH_DEV_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          # PR CI only reads. A read-only token cannot use the App's merge bypass.
+          repositories: terraform-provider-fianu,core
+          permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
       # to read .github/actions/setup-go/action.yaml off the working tree
       # to even start the composite.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
 
@@ -86,31 +100,38 @@ jobs:
           gh-access-token: ${{ steps.app-token.outputs.token }}
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: latest
 
   test:
     name: tests (TF_ACC)
-    # Skip on fork PRs: secrets (the F_GH_DEV_BOT app credentials) aren't
+    # Skip on fork PRs: secrets (the read-only App credentials) aren't
     # injected into fork-PR runs, so private-SDK auth would fail. Skipping
     # surfaces as a "skipped" status check rather than a red failure.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.F_GH_DEV_BOT_APP_ID }}
-          private-key: ${{ secrets.F_GH_DEV_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          # PR CI only reads. A read-only token cannot use the App's merge bypass.
+          repositories: terraform-provider-fianu,core
+          permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
       # to read .github/actions/setup-go/action.yaml off the working tree
       # to even start the composite.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
 
@@ -122,7 +143,7 @@ jobs:
       # The fianu_control_test action's acceptance tests shell out to the
       # `terraform` binary (framework v1.16+ actions need CLI v1.14+).
       - name: Setup Terraform CLI
-        uses: hashicorp/setup-terraform@v4
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: "1.14.*"
           terraform_wrapper: false
@@ -134,25 +155,32 @@ jobs:
 
   docs:
     name: docs are up to date
-    # Skip on fork PRs: secrets (the F_GH_DEV_BOT app credentials) aren't
+    # Skip on fork PRs: secrets (the read-only App credentials) aren't
     # injected into fork-PR runs, so private-SDK auth would fail. Skipping
     # surfaces as a "skipped" status check rather than a red failure.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
-          app-id: ${{ secrets.F_GH_DEV_BOT_APP_ID }}
-          private-key: ${{ secrets.F_GH_DEV_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          # PR CI only reads. A read-only token cannot use the App's merge bypass.
+          repositories: terraform-provider-fianu,core
+          permission-contents: read
 
       # Checkout must precede the local composite below — the runner needs
       # to read .github/actions/setup-go/action.yaml off the working tree
       # to even start the composite.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
 
@@ -165,11 +193,62 @@ jobs:
         run: go generate ./...
 
       # A schema change without `go generate` will show up as a diff against
-      # the committed docs/. Fail the build so reviewers don't have to catch it.
-      - name: Verify docs are clean
+      # the committed docs/ and schema/. Fail the build so reviewers don't have
+      # to catch it. `git status` also catches new, uncommitted files.
+      - name: Verify docs and schema are clean
         run: |
-          if ! git diff --quiet -- docs/; then
-            echo "::error::docs/ is out of date — run 'go generate ./...' and commit the result"
-            git --no-pager diff -- docs/
+          if [ -n "$(git status --porcelain -- docs/ schema/)" ]; then
+            echo "::error::docs/ or schema/ is out of date — run 'go generate ./...' and commit the result"
+            git status --short -- docs/ schema/
+            git --no-pager diff -- docs/ schema/
             exit 1
           fi
+
+  contract:
+    name: contract
+    # The `contract` environment (fianu-dev credentials) admits only main and
+    # sync/core. Other PRs skip this job, and a skipped job satisfies the
+    # required check.
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'sync/core')
+    runs-on: ubuntu-latest
+    environment: contract
+    steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+
+      - name: Get GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # PR CI only reads. A read-only token cannot use the App's merge bypass.
+          repositories: terraform-provider-fianu,core
+          permission-contents: read
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Setup Go with private-module auth
+        uses: ./.github/actions/setup-go
+        with:
+          gh-access-token: ${{ steps.app-token.outputs.token }}
+
+      - name: Setup Terraform CLI
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.14.*"
+          terraform_wrapper: false
+
+      # Live tests run against fianu-dev only, in the dedicated contract tenant.
+      - name: Run the live contract tests
+        env:
+          FIANU_HOST: https://fianu-dev.fianu.io
+          FIANU_CLIENT_ID: ${{ secrets.FIANU_CLIENT_ID }}
+          FIANU_CLIENT_SECRET: ${{ secrets.FIANU_CLIENT_SECRET }}
+          FIANU_TOKEN_URL: ${{ secrets.FIANU_TOKEN_URL }}
+        run: FIANU_CONTRACT=1 TF_ACC=1 go test -count=1 ./internal/contract

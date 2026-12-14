@@ -203,14 +203,12 @@ jobs:
           WANT: ${{ needs.prepare.outputs.want }}
           CLASS: ${{ needs.prepare.outputs.class }}
         run: |
+          # prepare ran module code, so its outputs and patch are untrusted input.
+          [[ $WANT =~ ^v2\.[0-9]+\.[0-9]+$ ]] || { echo "::error::want '$WANT' is not v2.X.Y"; exit 1; }
+          [[ $CLASS =~ ^(patch|minor|breaking)$ ]] || { echo "::error::class '$CLASS' is not patch, minor or breaking"; exit 1; }
           git apply --index "$RUNNER_TEMP/sync/change.patch"
-          # The patch came from a job that ran module code: check it again.
-          extra=$(git diff --cached --name-only | grep -vE '^(go\.mod|go\.sum|schema/provider\.json|docs/.*)$' || true)
-          if [ -n "$extra" ]; then
-            echo "::error::The patch changes files outside go.mod, go.sum, schema/provider.json and docs/:"
-            echo "$extra"
-            exit 1
-          fi
+          merge=$(bash .github/scripts/sync-check-patch.sh)
+          echo "merge=$merge" >> "$GITHUB_OUTPUT"
           bot_id=$(gh api "/users/$BOT" --jq .id)
           git config user.name "$BOT"
           git config user.email "${bot_id}+${BOT}@users.noreply.github.com"
@@ -229,23 +227,28 @@ jobs:
           WANT: ${{ needs.prepare.outputs.want }}
           CLASS: ${{ needs.prepare.outputs.class }}
           SHA: ${{ steps.push.outputs.sha }}
+          MERGE: ${{ steps.push.outputs.merge }}
         run: |
           title="deps(core): sync to $WANT"
           body="Core $WANT (last successful production rollout). Schema class: $CLASS."
           if [ "$CLASS" = breaking ]; then
-            body+=$'\n\n'"$(cat "$RUNNER_TEMP/sync/reasons.md")"
+            # reasons.md is untrusted too: keep short plain "- <key>: <problem>" lines only.
+            body+=$'\n\n'"$(grep -E '^- [][A-Za-z0-9_ .:,"()/-]{1,200}$' "$RUNNER_TEMP/sync/reasons.md" | head -n 50 || true)"
             body+=$'\n\nNeeds a human: expose each key or add an omit entry with a reason in schema/coverage.json.'
+          elif [ "$MERGE" != auto ]; then
+            body+=$'\n\nNeeds a review: go.mod changes modules other than core.'
           fi
           if [ "$(gh pr view sync/core --json state --jq .state 2>/dev/null)" = OPEN ]; then
             gh pr edit sync/core --title "$title" --body "$body"
           else
             gh pr create --base main --head sync/core --title "$title" --body "$body"
           fi
-          # Auto-merge patch and minor syncs, and only the commit this run pushed.
-          # A breaking push must also cancel auto-merge that an earlier
-          # non-breaking run turned on.
-          [ "$CLASS" = breaking ] || gh pr merge sync/core --auto --squash --match-head-commit "$SHA"
-          if [ "$CLASS" = breaking ] && [ "$(gh pr view sync/core --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
+          # Auto-merge only a patch or minor sync whose go.mod moves core alone,
+          # and only the commit this run pushed. Any other push must also cancel
+          # auto-merge that an earlier run turned on.
+          if [ "$CLASS" != breaking ] && [ "$MERGE" = auto ]; then
+            gh pr merge sync/core --auto --squash --match-head-commit "$SHA"
+          elif [ "$(gh pr view sync/core --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
             gh pr merge sync/core --disable-auto
           fi
 

@@ -22,9 +22,9 @@ echo 'x' > go.sum; echo 'package p' > internal/a.go; echo '{}' > schema/provider
 git add -A && git commit -qm base
 
 fail=0
-case_() { # <name> <want exit> <want stdout> <want stderr substring>
+case_() { # <name> <want exit> <want stdout> <want stderr substring> [want version]
   local code=0
-  bash "$here/sync-check-patch.sh" >"$tmp/out" 2>"$tmp/err" || code=$?
+  bash "$here/sync-check-patch.sh" "${5:-v2.26.31}" >"$tmp/out" 2>"$tmp/err" || code=$?
   [ "$code" = "$2" ] || { echo "FAIL $1: exit $code, want $2; stderr: $(cat "$tmp/err")"; fail=1; }
   [ "$(cat "$tmp/out")" = "$3" ] || { echo "FAIL $1: stdout '$(cat "$tmp/out")', want '$3'"; fail=1; }
   [ -z "$4" ] || grep -qF -- "$4" "$tmp/err" || { echo "FAIL $1: stderr lacks '$4': $(cat "$tmp/err")"; fail=1; }
@@ -38,6 +38,14 @@ case_ "core pin, go line, schema and docs only" 0 auto ""
 
 sed -i.bak 's/grpc v1.70.0/grpc v1.75.0/' go.mod && rm go.mod.bak; git add -A
 case_ "another module upgraded" 0 review ""
+
+sed -i.bak -e 's/core\/v2 v2.24.29/core\/v2 v2.26.31/' go.mod && rm go.mod.bak; git add -A
+case_ "core at a version other than want" 0 review "" v2.26.30
+
+sed -i.bak -e 's/core\/v2 v2.24.29/core\/v2 v2.26.311/' go.mod && rm go.mod.bak; git add -A
+case_ "core at a longer version than want" 0 review ""
+
+case_ "want is not a version" 1 "" "is not v2.X.Y" "v2.26.31 x"
 
 printf '\nreplace github.com/fianulabs/core/v2 => example.com/evil v1.0.0\n' >> go.mod; git add -A
 case_ "replace directive" 1 "" "adds a replace directive"

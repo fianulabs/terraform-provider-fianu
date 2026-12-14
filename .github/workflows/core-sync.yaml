@@ -206,14 +206,17 @@ jobs:
           # prepare ran module code, so its outputs and patch are untrusted input.
           [[ $WANT =~ ^v2\.[0-9]+\.[0-9]+$ ]] || { echo "::error::want '$WANT' is not v2.X.Y"; exit 1; }
           [[ $CLASS =~ ^(patch|minor|breaking)$ ]] || { echo "::error::class '$CLASS' is not patch, minor or breaking"; exit 1; }
+          # Run the scripts from a copy the patch cannot change.
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$trusted" && cp .github/scripts/sync-check-patch.sh .github/scripts/sync-push.sh "$trusted/"
           git apply --index "$RUNNER_TEMP/sync/change.patch"
-          merge=$(bash .github/scripts/sync-check-patch.sh)
+          merge=$(bash "$trusted/sync-check-patch.sh" "$WANT")
           echo "merge=$merge" >> "$GITHUB_OUTPUT"
           bot_id=$(gh api "/users/$BOT" --jq .id)
           git config user.name "$BOT"
           git config user.email "${bot_id}+${BOT}@users.noreply.github.com"
           git commit -m "deps(core): sync to $WANT ($CLASS)"
-          bash .github/scripts/sync-push.sh "$BOT" "$WANT"
+          bash "$trusted/sync-push.sh" "$BOT" "$WANT"
           # sync-push.sh leaves a branch with human commits alone; only touch the PR when it pushed.
           if [ "$(git ls-remote origin refs/heads/sync/core | cut -f1)" = "$(git rev-parse HEAD)" ]; then
             echo "pushed=true" >> "$GITHUB_OUTPUT"

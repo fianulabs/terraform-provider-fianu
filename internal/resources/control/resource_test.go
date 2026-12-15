@@ -83,7 +83,49 @@ func TestAccFianuControl_CreateReadDestroy(t *testing.T) {
 
 // TestAccFianuControl_SendsOverwrite guards D6: without a deployment mode the
 // server applies a partial update, so an attribute removed from HCL stays set.
+// The second step removes description: the update must be an overwrite that
+// carries no description, and the plan after it must be empty.
 func TestAccFianuControl_SendsOverwrite(t *testing.T) {
+	stub := newConsoleStub(t)
+	defer stub.server.Close()
+
+	t.Setenv("TF_ACC", "1")
+	t.Setenv("FIANU_HOST", stub.server.URL+"/")
+	t.Setenv("FIANU_TOKEN", "test-bearer")
+
+	withoutDescription := strings.Replace(testAccConfigBasicControl, `description = "Acceptance-test fixture"`, "", 1)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{
+			{Config: testAccConfigBasicControl},
+			{
+				Config: withoutDescription,
+				Check: func(*terraform.State) error {
+					if got := stub.deploymentMode.Load(); got != transportv1.DeploymentModeOverwrite {
+						return fmt.Errorf("deploymentMode = %v, want %q", got, transportv1.DeploymentModeOverwrite)
+					}
+					c, _ := stub.capturedEntity.Load().(*fianu_entities.Control)
+					if c == nil || c.Detail.Control == nil {
+						return fmt.Errorf("no control captured from the update")
+					}
+					if d := c.Detail.Control.Description; d != nil && *d != "" {
+						return fmt.Errorf("update still sent description %q after it was removed from config", *d)
+					}
+					return nil
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+		},
+	})
+}
+
+// TestAccFianuControl_SendsConfigAsWritten guards against core's control
+// builder rewriting what the user wrote. A lowercase display_key must come
+// back unchanged, or apply fails with "inconsistent result", and an asset
+// with no cardinality must go out as core's default.
+func TestAccFianuControl_SendsConfigAsWritten(t *testing.T) {
 	stub := newConsoleStub(t)
 	defer stub.server.Close()
 
@@ -93,11 +135,33 @@ func TestAccFianuControl_SendsOverwrite(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: protoV6Factories(),
-		Steps:                    []resource.TestStep{{Config: testAccConfigBasicControl}},
+		Steps: []resource.TestStep{{
+			Config: `
+provider "fianu" {}
+
+resource "fianu_control" "example" {
+  path = "test.control.as_written"
+  name = "As Written"
+  detail = {
+    full_name   = "As Written"
+    display_key = "aswr"
+    assets      = [{ type = "module" }]
+  }
+}
+`,
+			Check: resource.TestCheckResourceAttr("fianu_control.example", "detail.display_key", "aswr"),
+		}},
 	})
 
-	if got := stub.deploymentMode.Load(); got != transportv1.DeploymentModeOverwrite {
-		t.Fatalf("deploymentMode = %v, want %q", got, transportv1.DeploymentModeOverwrite)
+	c, _ := stub.capturedEntity.Load().(*fianu_entities.Control)
+	if c == nil || c.Detail.Control == nil || len(c.Detail.Assets) != 1 {
+		t.Fatalf("captured control = %+v, want one with control info and one asset", c)
+	}
+	if got := c.Detail.Control.DisplayKey; got != "aswr" {
+		t.Errorf("wire displayKey = %q, want %q", got, "aswr")
+	}
+	if got := c.Detail.Assets[0].Cardinality; got != db_vars.CardinalityAll {
+		t.Errorf("wire cardinality = %q, want %q", got, db_vars.CardinalityAll)
 	}
 }
 

@@ -10,9 +10,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // `entities.Approvals` is the ordered approval-rule list a governing entity
@@ -95,8 +96,7 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 		"enabled": schema.BoolAttribute{
 			MarkdownDescription: "A disabled rule is kept but skipped. Defaults to `true`.",
 			Optional:            true, Computed: true,
-			// provider-logic: M1
-			Default: booldefault.StaticBool(true),
+			Default: movetocore.ApprovalEnabled(),
 		},
 		"enforced": schema.BoolAttribute{
 			MarkdownDescription: "Evaluated before every ordinary rule, farthest governor first, so a domain or collection floor beats a control's auto-approve.",
@@ -154,8 +154,7 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 				"combine_with": schema.StringAttribute{
 					MarkdownDescription: "`AND` (default) or `OR`.", Optional: true,
 					Validators: []validator.String{
-						// provider-logic: M1
-						stringvalidator.OneOf(string(fianu_entities.IndexCombineAnd), string(fianu_entities.IndexCombineOr)),
+						movetocore.CombineWith(),
 					},
 				},
 				"expressions": schema.ListAttribute{

@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 	"github.com/fianulabs/terraform-provider-fianu/internal/resources/base"
 )
 
@@ -175,11 +176,7 @@ func buildGateConfig(m *gateConfigModel) *fianu_entities.GateDetail {
 }
 
 func buildGateCheck(m gateCheckModel) fianu_entities.GateCheck {
-	protLevel := m.ProtectionLevel.ValueString()
-	// provider-logic: M1
-	if protLevel == "" {
-		protLevel = string(fianu_entities.ProtectionLevelEnforce)
-	}
+	protLevel := movetocore.ProtectionLevel(m.ProtectionLevel.ValueString())
 
 	check := fianu_entities.GateCheck{
 		Name:             m.Name.ValueString(),

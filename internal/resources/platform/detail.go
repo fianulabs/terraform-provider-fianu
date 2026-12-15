@@ -8,13 +8,14 @@ import (
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
-	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // The five optional PlatformDetail sub-sections. Each maps 1:1 to a row (or
@@ -122,8 +123,7 @@ func healthChecksAttribute() schema.ListNestedAttribute {
 					MarkdownDescription: "HTTP method for the probe request.",
 					Required:            true,
 					Validators: []validator.String{
-						// provider-logic: M1
-						stringvalidator.OneOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"),
+						movetocore.HTTPMethod(),
 					},
 				},
 				"endpoint_template": schema.StringAttribute{
@@ -317,12 +317,7 @@ func auditPolicyAttribute() schema.SingleNestedAttribute {
 			"sampling_rate": schema.Float64Attribute{
 				MarkdownDescription: "Fraction of events logged, between 0.0 and 1.0.",
 				Optional:            true,
-				Validators: []validator.Float64{
-					// provider-logic: M1
-					float64validator.AtLeast(0),
-					// provider-logic: M1
-					float64validator.AtMost(1),
-				},
+				Validators:          movetocore.SamplingRate(),
 			},
 		},
 	}

@@ -4,10 +4,11 @@
 package base
 
 import (
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // EnvelopeDataSourceAttributes is the read-only twin of EnvelopeAttributes.
@@ -42,8 +43,7 @@ func EnvelopeDataSourceAttributes() map[string]schema.Attribute {
 			MarkdownDescription: "Entity key (slug) to look up, e.g. `f.platform.jira`. Lookup is by path rather than UUID because the path is the stable, human-authored identifier — the same key `fianu console deploy` writes.",
 			Required:            true,
 			Validators: []validator.String{
-				// provider-logic: M1
-				stringvalidator.LengthBetween(1, 255),
+				movetocore.PathLength(),
 			},
 		},
 		"name": schema.StringAttribute{

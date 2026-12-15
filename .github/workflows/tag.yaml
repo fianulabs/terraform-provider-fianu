@@ -1,11 +1,14 @@
 name: tag
 
-# Tags main when the provider changed since the last tag. The tag push (made
-# with the App token, so it triggers workflows) starts `release`.
+# Tags a main commit when the provider changed since the last tag. It starts
+# only after `ci` passed on that commit's push to main, so a failing test or
+# contract run stops the release. The tag push (made with the App token, so it
+# triggers workflows) starts `release`.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 # The bot App token pushes the tag. GITHUB_TOKEN only reads and opens the alert.
@@ -21,9 +24,14 @@ jobs:
   # Runs Go (schemadiff), so it holds only a read-only token. The bot key
   # stays in `tag`, which runs no Go.
   version:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    env:
+      # The commit ci passed on. main may have moved on since.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     outputs:
       next: ${{ steps.next.outputs.next }}
+      sha: ${{ env.SHA }}
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
@@ -44,6 +52,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SHA }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -55,6 +64,10 @@ jobs:
       - name: Pick the next version
         id: next
         run: |
+          if [ -n "$(git tag --contains HEAD --list 'v*')" ]; then
+            echo "::notice::A later tag already contains $SHA. Nothing to tag."
+            exit 0
+          fi
           last=$(git describe --tags --abbrev=0 --match 'v*')
           if git diff --quiet "$last" HEAD -- go.mod go.sum main.go internal; then
             echo "::notice::No provider change since $last. Nothing to tag."
@@ -97,18 +110,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
 
       - name: Push the tag
         env:
           NEXT: ${{ needs.version.outputs.next }}
+          SHA: ${{ needs.version.outputs.sha }}
         run: |
           # `version` ran Go, so accept only a patch, minor or major successor
           # of the last tag, worked out here without Go.
           last=$(git describe --tags --abbrev=0 --match 'v*')
           allowed=$(for c in patch minor breaking; do bash .github/scripts/next-version.sh "$last" "$c"; done)
           grep -qxF -- "$NEXT" <<<"$allowed" || { echo "::error::'$NEXT' is not a successor of $last ($(tr '\n' ' ' <<<"$allowed"))"; exit 1; }
-          git tag "$NEXT" "$GITHUB_SHA"
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$SHA' is not a commit sha"; exit 1; }
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
+          git tag "$NEXT" "$SHA"
           git push origin "refs/tags/$NEXT"
 
   alert:

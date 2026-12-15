@@ -8,12 +8,13 @@
 package base
 
 import (
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // EnvelopeModel is the Terraform-side representation of the envelope fields.
@@ -69,16 +70,14 @@ func EnvelopeAttributes() map[string]schema.Attribute {
 			Required:            true,
 			PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			Validators: []validator.String{
-				// provider-logic: M1
-				stringvalidator.LengthBetween(1, 255),
+				movetocore.PathLength(),
 			},
 		},
 		"name": schema.StringAttribute{
 			MarkdownDescription: "Display name of the entity.",
 			Required:            true,
 			Validators: []validator.String{
-				// provider-logic: M1
-				stringvalidator.LengthBetween(1, 255),
+				movetocore.NameLength(),
 			},
 		},
 		"metadata": schema.MapAttribute{

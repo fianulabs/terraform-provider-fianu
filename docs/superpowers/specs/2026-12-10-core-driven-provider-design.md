@@ -246,7 +246,7 @@ func decode(wire map[string]any, e entityspec.Entity, mode decodeMode) (root, de
 	- The `schemadiff` class.
 5. **Push.** Only the bot writes `sync/core` (ruleset `sync-core.json`). A person fixes a breaking sync in a normal reviewed PR to `main`. When `main` already pins production's version, the sync closes the stale `sync/core` PR. `sync-push.sh` also refuses to overwrite commits by anyone but the bot, in case the ruleset is missing.
 6. **Merge.** `patch` and `minor` PRs auto-merge after the required checks. `breaking` PRs wait for a human.
-7. **Tag.** `tag.yaml` runs on push to `main`, computes the next version from `schemadiff` since the last tag, and pushes the tag with the App token.
+7. **Tag.** `tag.yaml` runs after `ci` passes on a push to `main`. It tags the commit that `ci` tested, computes the next version from `schemadiff` since the last tag, and pushes the tag with the App token. A failing test or contract run on `main` stops the release.
 8. **Release.** `pipeline.yaml` releases, and alerts on failure. `registry-check.yaml` runs after every `release` run. It alerts when the run failed, or when the Registry does not list the version.
 9. **Watchdog.** `core-sync-watchdog.yaml` runs daily. It alerts when no `core-sync` run succeeded in 48 hours, when the sync PR is older than 48 hours, or when the latest tag has no successful release or no Registry listing.
 

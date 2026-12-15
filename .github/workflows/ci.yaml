@@ -191,6 +191,10 @@ jobs:
     # required check. The job also skips until the repo variable
     # CONTRACT_ENABLED is "true", which is set once the environment exists:
     # referencing a missing environment creates it with no branch policy.
+    # Before enabling: GitHub matches the environment's branch policy against
+    # GITHUB_REF, which on a pull_request run is refs/pull/<n>/merge, not
+    # sync/core. The sync PR's run would be refused. Run this job on push to
+    # sync/core instead, and gate auto-merge on that run.
     if: vars.CONTRACT_ENABLED == 'true' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'sync/core'))
     runs-on: ubuntu-latest
     environment: contract

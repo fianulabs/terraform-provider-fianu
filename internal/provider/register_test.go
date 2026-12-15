@@ -32,6 +32,7 @@ var (
 // TestValidatorsComeFromCore fails on provider-side rules that the register in
 // docs/provider-logic.md does not list. Each flagged site needs a
 // `// provider-logic: <ID>` comment on the line above, naming a register row.
+// An M1 marker must be in internal/movetocore.
 // It flags:
 //   - a call into a terraform-plugin-framework-validators package or a schema
 //     default package, unless every argument is built only from core values;
@@ -75,6 +76,9 @@ func TestValidatorsComeFromCore(t *testing.T) {
 				markers[pos.Line] = m[1]
 				if !rows[m[1]] {
 					t.Errorf("%s: marker %s is not a row in docs/provider-logic.md", pos, m[1])
+				}
+				if m[1] == "M1" && filepath.Base(filepath.Dir(p)) != "movetocore" {
+					t.Errorf("%s: an M1 rule belongs in internal/movetocore, so every rule to move to core is in one place", pos)
 				}
 			}
 		}

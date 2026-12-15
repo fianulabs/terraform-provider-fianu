@@ -7,10 +7,11 @@ import (
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	fianu "github.com/fianulabs/core/v2/external/pkg/clients/fianu"
 	pkgvariables "github.com/fianulabs/core/v2/external/pkg/variables"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // evaluationCaseModel is one entry in detail.evaluation. Each entry maps to a
@@ -38,16 +39,7 @@ func evaluationAttribute() schema.ListNestedAttribute {
 					MarkdownDescription: "Case type. One of `rule`, `rule_test`, `detail`, `display`, `report`, `input`, `data`.",
 					Required:            true,
 					Validators: []validator.String{
-						// provider-logic: M1
-						stringvalidator.OneOf(
-							string(pkgvariables.CRRule),
-							string(pkgvariables.CRRuleTest),
-							string(pkgvariables.CRDetail),
-							string(pkgvariables.CRDisplay),
-							string(pkgvariables.CRReport),
-							string(pkgvariables.CRInput),
-							string(pkgvariables.CRData),
-						),
+						movetocore.EvaluationCaseType(),
 					},
 				},
 				"engine": schema.StringAttribute{

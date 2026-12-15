@@ -263,7 +263,7 @@ func (r *toolResource) applyPlan(ctx context.Context, plan *toolModel) diag.Diag
 
 func (r *toolResource) deploy(ctx context.Context, plan toolModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTool, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTool, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy tool failed", err.Error())
 		return nil, diags

@@ -17,7 +17,7 @@ import (
 // Deploy marshals entity and posts it to /api/entities/artifacts/deploy.
 // It always sends DeploymentModeOverwrite: the default mode applies a partial
 // update, so an attribute removed from HCL would stay on the server.
-func Deploy(ctx context.Context, c *sdk.Client, t db_vars.EntityType, path string, entity any, dryRun bool) (*transportv1.DeployEntityFileResponse, error) {
+func Deploy(ctx context.Context, c *sdk.Client, t db_vars.EntityType, path string, entity any) (*transportv1.DeployEntityFileResponse, error) {
 	body, err := json.Marshal(entity)
 	if err != nil {
 		return nil, fmt.Errorf("marshal %s: %w", t, err)
@@ -26,5 +26,5 @@ func Deploy(ctx context.Context, c *sdk.Client, t db_vars.EntityType, path strin
 	return c.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
 		General:        fianu_types.General{EntityType: &entityType, Path: &path},
 		DeploymentMode: transportv1.DeploymentModeOverwrite,
-	}, body, dryRun)
+	}, body, false)
 }

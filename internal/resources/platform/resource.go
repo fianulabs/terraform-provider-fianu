@@ -319,7 +319,7 @@ func (r *platformResource) applyPlan(ctx context.Context, plan *platformModel) d
 
 func (r *platformResource) deploy(ctx context.Context, plan platformModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePlatform, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePlatform, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy platform failed", err.Error())
 		return nil, diags

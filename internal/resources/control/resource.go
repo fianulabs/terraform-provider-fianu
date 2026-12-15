@@ -338,7 +338,7 @@ func (r *controlResource) deployControl(ctx context.Context, plan controlModel) 
 		diags.AddError("invalid control configuration", err.Error())
 		return nil, diags
 	}
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeControl, plan.Path.ValueString(), entity, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeControl, plan.Path.ValueString(), entity)
 	if err != nil {
 		diags.AddError("deploy control failed", err.Error())
 		return nil, diags

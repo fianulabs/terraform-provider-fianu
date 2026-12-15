@@ -410,7 +410,7 @@ func (r *gateResource) applyPlan(ctx context.Context, plan *gateModel, prior *ga
 // /api/entities/artifacts/deploy with EntityType=gate.
 func (r *gateResource) deployGate(ctx context.Context, plan gateModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeGateControl, plan.Path.ValueString(), buildGateEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeGateControl, plan.Path.ValueString(), buildGateEntity(plan))
 	if err != nil {
 		diags.AddError("deploy gate failed", err.Error())
 		return nil, diags
@@ -428,7 +428,7 @@ func (r *gateResource) deployGatePolicy(ctx context.Context, plan *gateModel) (s
 		return "", diags
 	}
 	policyPath := entity.Path
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePolicy, policyPath, entity, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePolicy, policyPath, entity)
 	if err != nil {
 		diags.AddError("deploy gate policy failed", err.Error())
 		return "", diags

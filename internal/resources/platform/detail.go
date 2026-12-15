@@ -121,6 +121,10 @@ func healthChecksAttribute() schema.ListNestedAttribute {
 				"http_method": schema.StringAttribute{
 					MarkdownDescription: "HTTP method for the probe request.",
 					Required:            true,
+					Validators: []validator.String{
+						// provider-logic: M1
+						stringvalidator.OneOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"),
+					},
 				},
 				"endpoint_template": schema.StringAttribute{
 					MarkdownDescription: "Path appended to the platform's base URL, e.g. `/rate_limit`.",

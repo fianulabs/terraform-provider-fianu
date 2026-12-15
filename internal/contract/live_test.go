@@ -121,7 +121,8 @@ resource "fianu_index" "live" {
 
 // TestLive_Index runs the index lifecycle against the server: the incident
 // expression is accepted verbatim, a re-plan is empty, removing description
-// clears it on the server (D6), and a broken expression fails with F_40001.
+// clears it on the server, and a broken expression fails with F_40001. An
+// index saves through UpdateIndex, not base.Deploy, so this does not cover D6.
 func TestLive_Index(t *testing.T) {
 	factories := liveFactories(t)
 	client := liveClient(t)

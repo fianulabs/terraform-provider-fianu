@@ -57,8 +57,15 @@ func (r fakeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 		},
 		"d": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("AND")},
 	}
+	enum := []string{"p", "q"}
 	if r.extraChild {
 		children["e"] = schema.StringAttribute{Optional: true}
+		enum = append(enum, "z")
+	}
+	children["m"] = schema.ListAttribute{
+		ElementType: types.StringType,
+		Optional:    true,
+		Validators:  []validator.List{listvalidator.ValueStringsAre(stringvalidator.LengthAtMost(3), stringvalidator.OneOf(enum...))},
 	}
 	resp.Schema = schema.Schema{Attributes: map[string]schema.Attribute{
 		"n": schema.SingleNestedAttribute{Optional: true, Attributes: children},
@@ -67,6 +74,8 @@ func (r fakeResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			Validators:    []validator.String{stringvalidator.LengthAtMost(5)},
 		},
+	}, Blocks: map[string]schema.Block{
+		"b": schema.ListNestedBlock{},
 	}}
 }
 
@@ -100,6 +109,12 @@ func TestBuild_Fake(t *testing.T) {
 	if !s["r"].RequiresReplace || len(s["r"].Validators) != 1 {
 		t.Errorf("r = %+v", s["r"])
 	}
+	if got := string(s["b"].Type); got != `"block:list"` {
+		t.Errorf("b.Type = %s, want a block distinct from a nested attribute", got)
+	}
+	if len(s["n.m"].Validators) != 1 {
+		t.Errorf("n.m.Validators = %v, want the length check kept", s["n.m"].Validators)
+	}
 
 	d2, err := Build(ctx, fakeProvider{extraChild: true})
 	if err != nil {
@@ -111,6 +126,9 @@ func TestBuild_Fake(t *testing.T) {
 	}
 	if _, ok := s2["n.e"]; !ok {
 		t.Error("n.e missing")
+	}
+	if !reflect.DeepEqual(s2["n.m"].Validators, s["n.m"].Validators) {
+		t.Errorf("adding an enum value changed n.m.Validators: %v → %v", s["n.m"].Validators, s2["n.m"].Validators)
 	}
 }
 

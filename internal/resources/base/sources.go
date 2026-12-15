@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
+	db_vars "github.com/fianulabs/core/v2/external/db/variables"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -66,6 +69,11 @@ func ioDefinitionAttribute(description string) schema.ListNestedAttribute {
 				"note": schema.StringAttribute{
 					MarkdownDescription: "Note type this edge carries. One of `attestation`, `origin`, `occurrence`, `transaction`, `association`.",
 					Optional:            true,
+					Validators: []validator.String{stringvalidator.OneOf(
+						string(db_vars.NoteTypesAttestation), string(db_vars.NoteTypesOrigin),
+						string(db_vars.NoteTypesOccurrence), string(db_vars.NoteTypesTransaction),
+						string(db_vars.NoteTypesAssociation),
+					)},
 				},
 				"integration": schema.SingleNestedAttribute{
 					MarkdownDescription: "The integration on the other end. Set whichever identifier you have — the server resolves `path` or `name` to an entity, and `entity_id` pins it across renames.",
@@ -78,6 +86,10 @@ func ioDefinitionAttribute(description string) schema.ListNestedAttribute {
 						"type": schema.StringAttribute{
 							MarkdownDescription: "Integration entity type — `platform` or `tool`.",
 							Optional:            true,
+							Validators: []validator.String{
+								// provider-logic: M1
+								stringvalidator.OneOf(string(db_vars.EntityTypePlatform), string(db_vars.EntityTypeTool)),
+							},
 						},
 						"path": schema.StringAttribute{
 							MarkdownDescription: "Integration entity key. Alternative to `name`.",

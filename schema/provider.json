@@ -1903,7 +1903,11 @@
       },
       "detail.domains.scheme": {
         "type": "string",
-        "required": true
+        "required": true,
+        "enum": [
+          "http",
+          "https"
+        ]
       },
       "detail.domains.utilities": {
         "type": [
@@ -2389,7 +2393,15 @@
       },
       "detail.health_checks.http_method": {
         "type": "string",
-        "required": true
+        "required": true,
+        "enum": [
+          "DELETE",
+          "GET",
+          "HEAD",
+          "PATCH",
+          "POST",
+          "PUT"
+        ]
       },
       "detail.health_checks.interval_seconds": {
         "type": "number",
@@ -2464,11 +2476,22 @@
       },
       "detail.sources.consumes.integration.type": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "platform",
+          "tool"
+        ]
       },
       "detail.sources.consumes.note": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "association",
+          "attestation",
+          "occurrence",
+          "origin",
+          "transaction"
+        ]
       },
       "detail.sources.consumes.path": {
         "type": "string",
@@ -2500,11 +2523,22 @@
       },
       "detail.sources.produces.integration.type": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "platform",
+          "tool"
+        ]
       },
       "detail.sources.produces.note": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "association",
+          "attestation",
+          "occurrence",
+          "origin",
+          "transaction"
+        ]
       },
       "detail.sources.produces.path": {
         "type": "string",
@@ -2959,7 +2993,12 @@
           "list",
           "string"
         ],
-        "optional": true
+        "optional": true,
+        "enum": [
+          "html",
+          "json",
+          "pdf"
+        ]
       },
       "id": {
         "type": "string",
@@ -3207,11 +3246,22 @@
       },
       "detail.sources.consumes.integration.type": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "platform",
+          "tool"
+        ]
       },
       "detail.sources.consumes.note": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "association",
+          "attestation",
+          "occurrence",
+          "origin",
+          "transaction"
+        ]
       },
       "detail.sources.consumes.path": {
         "type": "string",
@@ -3243,11 +3293,22 @@
       },
       "detail.sources.produces.integration.type": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "platform",
+          "tool"
+        ]
       },
       "detail.sources.produces.note": {
         "type": "string",
-        "optional": true
+        "optional": true,
+        "enum": [
+          "association",
+          "attestation",
+          "occurrence",
+          "origin",
+          "transaction"
+        ]
       },
       "detail.sources.produces.path": {
         "type": "string",

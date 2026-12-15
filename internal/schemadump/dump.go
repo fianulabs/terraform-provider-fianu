@@ -187,10 +187,13 @@ func attrOf(ctx context.Context, v reflect.Value) (Attr, error) {
 	}
 
 	// Nested attributes record only the nesting mode, so a new child shows as
-	// one added attribute instead of a changed object type.
+	// one added attribute instead of a changed object type. Blocks get their
+	// own prefix: HCL writes a block and a nested attribute differently.
 	name := v.Type().Name()
-	if i := strings.Index(name, "Nested"); i > 0 && (strings.HasSuffix(name, "NestedAttribute") || strings.HasSuffix(name, "NestedBlock")) {
+	if i := strings.Index(name, "Nested"); i > 0 && strings.HasSuffix(name, "NestedAttribute") {
 		a.Type = json.RawMessage(strconv.Quote("nested:" + strings.ToLower(name[:i])))
+	} else if i > 0 && strings.HasSuffix(name, "NestedBlock") {
+		a.Type = json.RawMessage(strconv.Quote("block:" + strings.ToLower(name[:i])))
 	} else {
 		typed, ok := v.Interface().(interface{ GetType() attr.Type })
 		if !ok {
@@ -228,9 +231,10 @@ func attrOf(ctx context.Context, v reflect.Value) (Attr, error) {
 			}
 			a.Enum = append(a.Enum, s)
 		}
-		// Keep the description when the enum shares a ValueStringsAre with other checks.
+		// Keep the other checks a ValueStringsAre shares with the enum, without
+		// the enum values, so a new value still reads as minor.
 		if left := strings.TrimSpace(desc[:i] + rest[end+1:]); left != "" && left != elementPrefix {
-			a.Validators = append(a.Validators, desc)
+			a.Validators = append(a.Validators, left)
 		}
 	}
 	sort.Strings(a.Enum)

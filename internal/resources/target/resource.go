@@ -301,7 +301,7 @@ func (r *targetResource) applyPlan(ctx context.Context, plan *targetModel) diag.
 
 func (r *targetResource) deploy(ctx context.Context, plan targetModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTarget, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTarget, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy target failed", err.Error())
 		return nil, diags

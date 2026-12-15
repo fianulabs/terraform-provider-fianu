@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -298,6 +299,46 @@ func TestAccFianuInstance_Import(t *testing.T) {
 		},
 	})
 }
+
+// TestAccFianuInstance_RejectsUnknownScheme pins the plan-time guard. An
+// unvalidated scheme deploys fine and fails at request time inside whatever job
+// reaches for the domain first, a long way from the config that caused it.
+func TestAccFianuInstance_RejectsUnknownScheme(t *testing.T) {
+	stub := newInstanceStub(t)
+	defer stub.server.Close()
+	setEnv(t, stub)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccConfigInstanceBadScheme,
+				ExpectError: regexp.MustCompile(`Attribute detail\.domains\[0\]\.scheme value must be one of`),
+			},
+		},
+	})
+}
+
+const testAccConfigInstanceBadScheme = `
+provider "fianu" {}
+
+resource "fianu_instance" "jira" {
+  path = "test.instance.jira"
+  name = "Acme Jira"
+
+  detail = {
+    platform_uuid = "platform-entity-uuid"
+
+    domains = [
+      {
+        host        = "acme.atlassian.net"
+        scheme      = "ftp"
+        designation = "api"
+      },
+    ]
+  }
+}
+`
 
 func setEnv(t *testing.T, stub *instanceStub) {
 	t.Helper()

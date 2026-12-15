@@ -313,7 +313,7 @@ func (r *formResource) applyPlan(ctx context.Context, plan *formModel) diag.Diag
 
 func (r *formResource) deploy(ctx context.Context, plan formModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeForm, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeForm, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy form failed", err.Error())
 		return nil, diags

@@ -233,7 +233,7 @@ func (r *environmentResource) applyPlan(ctx context.Context, plan *environmentMo
 
 func (r *environmentResource) deploy(ctx context.Context, plan environmentModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeEnvironment, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeEnvironment, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy environment failed", err.Error())
 		return nil, diags

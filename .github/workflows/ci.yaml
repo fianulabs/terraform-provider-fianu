@@ -18,15 +18,11 @@ concurrency:
 jobs:
   build:
     name: build + vet
-    # Skip on fork PRs: secrets (the read-only App credentials) aren't
-    # injected into fork-PR runs, so private-SDK auth would fail. Skipping
-    # surfaces as a "skipped" status check rather than a red failure.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
-        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. A pull request from a fork gets no secrets, so push the branch to this repository instead. Otherwise, add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
 
       - name: Get GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -35,7 +31,6 @@ jobs:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # PR CI only reads. A read-only token cannot use the App's merge bypass.
           repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
@@ -65,15 +60,11 @@ jobs:
 
   lint:
     name: golangci-lint
-    # Skip on fork PRs: secrets (the read-only App credentials) aren't
-    # injected into fork-PR runs, so private-SDK auth would fail. Skipping
-    # surfaces as a "skipped" status check rather than a red failure.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
-        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. A pull request from a fork gets no secrets, so push the branch to this repository instead. Otherwise, add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
 
       - name: Get GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -82,7 +73,6 @@ jobs:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # PR CI only reads. A read-only token cannot use the App's merge bypass.
           repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
@@ -106,15 +96,11 @@ jobs:
 
   test:
     name: tests (TF_ACC)
-    # Skip on fork PRs: secrets (the read-only App credentials) aren't
-    # injected into fork-PR runs, so private-SDK auth would fail. Skipping
-    # surfaces as a "skipped" status check rather than a red failure.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
-        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. A pull request from a fork gets no secrets, so push the branch to this repository instead. Otherwise, add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
 
       - name: Get GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -123,7 +109,6 @@ jobs:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # PR CI only reads. A read-only token cannot use the App's merge bypass.
           repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
@@ -155,15 +140,11 @@ jobs:
 
   docs:
     name: docs are up to date
-    # Skip on fork PRs: secrets (the read-only App credentials) aren't
-    # injected into fork-PR runs, so private-SDK auth would fail. Skipping
-    # surfaces as a "skipped" status check rather than a red failure.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
-        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. A pull request from a fork gets no secrets, so push the branch to this repository instead. Otherwise, add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
 
       - name: Get GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -172,7 +153,6 @@ jobs:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # PR CI only reads. A read-only token cannot use the App's merge bypass.
           repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 
@@ -217,7 +197,7 @@ jobs:
     steps:
       - name: Fail when the read-only App secrets are not visible to this run
         env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
-        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. A pull request from a fork gets no secrets, so push the branch to this repository instead. Otherwise, add this repo to the read-only App's org secrets, in both the Actions and the Dependabot secret stores."; exit 1; }
 
       - name: Get GitHub App token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -226,7 +206,6 @@ jobs:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
           private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # PR CI only reads. A read-only token cannot use the App's merge bypass.
           repositories: terraform-provider-fianu,core,fior
           permission-contents: read
 

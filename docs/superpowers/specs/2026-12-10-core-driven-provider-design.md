@@ -239,7 +239,7 @@ func decode(wire map[string]any, e entityspec.Entity, mode decodeMode) (root, de
 
 1. **Version source.** `prod-core-version.sh` finds the newest `deploy-prod.yaml` run in `fianulabs/core-deploy` whose `Deploy PROD` jobs all succeeded. It reads `envs/prod/values-image.yaml` at that run's head commit and prints `.console.service.image.tag`. Core image tags equal core git tags. A promotion merged to `main` whose rollout failed is ignored.
 2. **Triggers.** `deploy-prod.yaml` gets a `notify-provider` job after a successful deploy, which sends `repository_dispatch` with no payload. `core-sync.yaml` also runs on a daily cron and by hand.
-3. **Bump.** `tools/semvercmp` compares the production version with the pin using Go semver, so pseudo-versions order correctly. It never downgrades. Otherwise the job runs `go get` and `go mod tidy`.
+3. **Bump.** `.github/scripts/core-newer.sh` compares the production version with the pin. A pseudo-version or pre-release pin is older than the same plain version. Both jobs run this script, and it never downgrades. Otherwise the job runs `go get` and `go mod tidy`.
 4. **Classify.** The class is the highest of three results:
 	- `breaking` when `go build` or `go generate` fails.
 	- `breaking` when `TestCoverage` fails, which means core has a key with no coverage entry. The PR body lists the keys.

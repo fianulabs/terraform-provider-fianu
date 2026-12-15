@@ -236,7 +236,7 @@ func (r *collectionResource) applyPlan(ctx context.Context, plan *collectionMode
 
 func (r *collectionResource) deploy(ctx context.Context, plan collectionModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeCollection, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeCollection, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy collection failed", err.Error())
 		return nil, diags

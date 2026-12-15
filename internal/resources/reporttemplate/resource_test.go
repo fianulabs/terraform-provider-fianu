@@ -234,6 +234,37 @@ resource "fianu_report_template" "soc2" {
 }
 `
 
+// TestAccFianuReportTemplate_RejectsUnknownOutputFormat proves the format
+// allowlist is wired in.
+func TestAccFianuReportTemplate_RejectsUnknownOutputFormat(t *testing.T) {
+	stub := newTemplateStub(t)
+	defer stub.server.Close()
+	setEnv(t, stub)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccConfigTemplateBadFormat,
+				ExpectError: regexp.MustCompile(`(?s)value must be one of`),
+			},
+		},
+	})
+}
+
+const testAccConfigTemplateBadFormat = `
+provider "fianu" {}
+
+resource "fianu_report_template" "soc2" {
+  path = "test.template.soc2"
+  name = "SOC 2 Report"
+
+  detail = {
+    output_formats = ["docx"]
+  }
+}
+`
+
 func setEnv(t *testing.T, stub *templateStub) {
 	t.Helper()
 	t.Setenv("TF_ACC", "1")

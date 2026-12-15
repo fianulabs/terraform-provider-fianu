@@ -83,14 +83,15 @@ jobs:
           want=$(bash .github/scripts/prod-core-version.sh)
           have=$(go list -m -f '{{.Version}}' github.com/fianulabs/core/v2)
           echo "want=$want" >> "$GITHUB_OUTPUT"
-          # A plain assignment, so an invalid version (exit 2) fails the step.
-          cmp=$(go run ./tools/semvercmp "$want" "$have")
-          if [ "$cmp" = 1 ]; then
-            echo "bump=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "bump=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Production runs core $want. The pin $have is not older. Nothing to do."
-          fi
+          # The publish job runs the same check, so the two cannot disagree.
+          rc=0
+          bash .github/scripts/core-newer.sh "$want" "$have" || rc=$?
+          case $rc in
+            0) echo "bump=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "bump=false" >> "$GITHUB_OUTPUT"
+               echo "::notice::Production runs core $want. The pin $have is not older. Nothing to do." ;;
+            *) exit 1 ;;
+          esac
 
       - name: Bump core
         if: steps.version.outputs.bump == 'true'
@@ -237,14 +238,11 @@ jobs:
           # Run the scripts from a copy the patch cannot change.
           trusted="$RUNNER_TEMP/trusted"
           mkdir -p "$trusted"
-          cp .github/scripts/sync-check-patch.sh .github/scripts/sync-push.sh .github/scripts/prod-core-version.sh "$trusted/"
+          cp .github/scripts/sync-check-patch.sh .github/scripts/sync-push.sh .github/scripts/prod-core-version.sh .github/scripts/core-newer.sh "$trusted/"
           prod=$(GH_TOKEN="$READ_TOKEN" bash "$trusted/prod-core-version.sh")
           [ "$WANT" = "$prod" ] || { echo "::error::prepare reported core '$WANT', but production runs $prod"; exit 1; }
           have=$(sed -nE 's#^[[:space:]]*github.com/fianulabs/core/v2 (v[^ ]+).*#\1#p' go.mod)
-          if [ "$have" = "$WANT" ] || [ "$(printf '%s\n%s\n' "$have" "$WANT" | sort -V | tail -n 1)" != "$WANT" ]; then
-            echo "::error::core $WANT is not newer than the pin $have"
-            exit 1
-          fi
+          bash "$trusted/core-newer.sh" "$WANT" "$have" || { echo "::error::core $WANT is not newer than the pin $have"; exit 1; }
           [[ $CLASS =~ ^(patch|minor|breaking)$ ]] || { echo "::error::class '$CLASS' is not patch, minor or breaking"; exit 1; }
           git apply --index "$RUNNER_TEMP/sync/change.patch"
           merge=$(bash "$trusted/sync-check-patch.sh" "$WANT")

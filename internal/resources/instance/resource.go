@@ -40,6 +40,7 @@ import (
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -141,6 +142,10 @@ func detailAttribute() schema.SingleNestedAttribute {
 						"scheme": schema.StringAttribute{
 							MarkdownDescription: "URL scheme: `https` or `http`.",
 							Required:            true,
+							Validators: []validator.String{
+								// provider-logic: M1
+								stringvalidator.OneOf("https", "http"),
+							},
 						},
 						"designation": schema.StringAttribute{
 							MarkdownDescription: "What this domain is for, e.g. `api`, `ui`, `webhook`. Free-form — the server does not enumerate these, but the runtime selects domains by it.",
@@ -315,7 +320,7 @@ func (r *instanceResource) applyPlan(ctx context.Context, plan *instanceModel) d
 
 func (r *instanceResource) deploy(ctx context.Context, plan instanceModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeInstance, plan.Path.ValueString(), buildEntity(plan), false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeInstance, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy instance failed", err.Error())
 		return nil, diags

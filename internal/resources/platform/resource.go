@@ -38,12 +38,10 @@ package platform
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
@@ -197,6 +195,7 @@ func (r *platformResource) Configure(_ context.Context, req resource.ConfigureRe
 // ValidateConfig catches malformed jsonencode-authored attributes at plan
 // time, where the diagnostic can name the attribute, instead of letting them
 // deploy as empty columns.
+// provider-logic: K14
 func (r *platformResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg platformModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -320,16 +319,7 @@ func (r *platformResource) applyPlan(ctx context.Context, plan *platformModel) d
 
 func (r *platformResource) deploy(ctx context.Context, plan platformModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal platform failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypePlatform)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePlatform, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy platform failed", err.Error())
 		return nil, diags

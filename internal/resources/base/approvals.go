@@ -7,13 +7,13 @@ import (
 	"fmt"
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
-	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // `entities.Approvals` is the ordered approval-rule list a governing entity
@@ -71,13 +71,6 @@ type ApprovalRequirementModel struct {
 	Count     types.Int64    `tfsdk:"count"`
 }
 
-var approvalSubjectTypes = []string{
-	string(fianu_entities.ApprovalSubjectException), string(fianu_entities.ApprovalSubjectPolicy),
-	string(fianu_entities.ApprovalSubjectControl), string(fianu_entities.ApprovalSubjectGate),
-	string(fianu_entities.ApprovalSubjectDomain), string(fianu_entities.ApprovalSubjectCollection),
-	string(fianu_entities.ApprovalSubjectRelease), string(fianu_entities.ApprovalSubjectAssetUpdate),
-}
-
 // ApprovalsAttribute is the shared `approvals` attribute.
 func ApprovalsAttribute() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
@@ -102,7 +95,8 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 		"description": schema.StringAttribute{MarkdownDescription: "Description.", Optional: true},
 		"enabled": schema.BoolAttribute{
 			MarkdownDescription: "A disabled rule is kept but skipped. Defaults to `true`.",
-			Optional:            true, Computed: true, Default: booldefault.StaticBool(true),
+			Optional:            true, Computed: true,
+			Default: movetocore.ApprovalEnabled(),
 		},
 		"enforced": schema.BoolAttribute{
 			MarkdownDescription: "Evaluated before every ordinary rule, farthest governor first, so a domain or collection floor beats a control's auto-approve.",
@@ -111,7 +105,12 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 		"subject_types": schema.ListAttribute{
 			MarkdownDescription: "Request kinds the rule applies to; unset means every kind.",
 			Optional:            true, ElementType: types.StringType,
-			Validators: []validator.List{listvalidator.ValueStringsAre(stringvalidator.OneOf(approvalSubjectTypes...))},
+			Validators: []validator.List{listvalidator.ValueStringsAre(stringvalidator.OneOf(
+				string(fianu_entities.ApprovalSubjectException), string(fianu_entities.ApprovalSubjectPolicy),
+				string(fianu_entities.ApprovalSubjectControl), string(fianu_entities.ApprovalSubjectGate),
+				string(fianu_entities.ApprovalSubjectDomain), string(fianu_entities.ApprovalSubjectCollection),
+				string(fianu_entities.ApprovalSubjectRelease), string(fianu_entities.ApprovalSubjectAssetUpdate),
+			))},
 		},
 		"history": schema.SingleNestedAttribute{
 			MarkdownDescription: "What counts as the same finding for `$history.occurrence`.",
@@ -144,8 +143,7 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 						"(default %d, at most %d). A wider request does not match a per-asset auto-approve, so a later rule (e.g. the owner) applies, "+
 						"and it never counts toward its assets' history.",
 						fianu_entities.DefaultApprovalHistoryMaxAssets, fianu_entities.MaxApprovalHistoryMaxAssets),
-					Optional:   true,
-					Validators: []validator.Int64{int64validator.Between(1, fianu_entities.MaxApprovalHistoryMaxAssets)},
+					Optional: true,
 				},
 			},
 		},
@@ -155,7 +153,9 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 			Attributes: map[string]schema.Attribute{
 				"combine_with": schema.StringAttribute{
 					MarkdownDescription: "`AND` (default) or `OR`.", Optional: true,
-					Validators: []validator.String{stringvalidator.OneOf("AND", "OR")},
+					Validators: []validator.String{
+						movetocore.CombineWith(),
+					},
 				},
 				"expressions": schema.ListAttribute{
 					MarkdownDescription: "CEL expressions, e.g. `$history.occurrence >= 3`.",
@@ -185,7 +185,6 @@ func approvalRuleAttributes() map[string]schema.Attribute {
 						},
 						"count": schema.Int64Attribute{
 							MarkdownDescription: "Approvals needed.", Required: true,
-							Validators: []validator.Int64{int64validator.AtLeast(1)},
 						},
 					}},
 				},

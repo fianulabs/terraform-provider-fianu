@@ -41,7 +41,8 @@ func detailAttribute() schema.SingleNestedAttribute {
 			"asset_type": schema.StringAttribute{
 				MarkdownDescription: "Abstract asset type this index materialises members for. Built-in values include `application`, `repository`, `module`, `artifact`, `ticket`, `jira_issue`, `jira_version`, `jira_project`, `release`; orgs can register additional abstract asset types via the Console. The server resolves this path to the corresponding `abstract_asset` UUID at deploy time. Changing this forces replacement — switching asset_type invalidates every existing member and downstream policy/gate edges, so the destroy+create surfaces the cost explicitly in the plan.",
 				Required:            true,
-				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				// provider-logic: K17
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"dependent_asset_types": schema.ListAttribute{
 				MarkdownDescription: "Other asset types whose changes invalidate this index. Used by the recompute scheduler to detect when an out-of-band update on a referenced asset type should trigger a refresh. Same value space as `asset_type` (built-ins + org-registered abstract asset types).",
@@ -62,6 +63,7 @@ func detailAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Recompute strategy. `write` (server default) re-evaluates membership when referenced assets change; `write-ahead` precomputes membership for write-heavy workloads. The `default` kind is reserved for the per-asset-type catch-all index and shouldn't be authored by hand.",
 				Optional:            true,
 				Validators: []validator.String{
+					// provider-logic: D7 omits IndexKindDefault
 					stringvalidator.OneOf(
 						string(fianu_entities.IndexKindWrite),
 						string(fianu_entities.IndexKindWriteAhead),

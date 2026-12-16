@@ -1,0 +1,84 @@
+name: registry-check
+
+# Runs after every `release` run, whatever its conclusion, and alerts when the
+# release failed or the Terraform Registry never listed the version.
+on:
+  workflow_run:
+    workflows:
+      - release
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check, for example v0.7.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # For a tag-triggered `release` run, head_branch is the tag.
+      - name: Resolve the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: echo "tag=${INPUT_TAG:-$HEAD_BRANCH}" >> "$GITHUB_OUTPUT"
+
+      - name: Alert when the release run did not succeed
+        id: release
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          RELEASE_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          bash .github/scripts/alert.sh "release $TAG failed" "$RELEASE_URL"
+          exit 1
+
+      - name: Wait for the Registry to list the version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: bash .github/scripts/registry-has.sh "${TAG#v}"
+
+      - name: Setup Terraform CLI
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: terraform init against the released version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          dir=$(mktemp -d)
+          cat > "$dir/main.tf" <<EOF
+          terraform {
+            required_providers {
+              fianu = {
+                source  = "fianulabs/fianu"
+                version = "= ${TAG#v}"
+              }
+            }
+          }
+          EOF
+          terraform -chdir="$dir" init -input=false
+
+      - name: Alert when the version is not on the Registry
+        if: failure() && steps.release.outcome != 'failure'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: bash .github/scripts/alert.sh "release ${TAG:-unknown} is not on the Terraform Registry" "$RUN_URL"

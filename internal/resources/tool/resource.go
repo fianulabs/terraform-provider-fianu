@@ -29,12 +29,10 @@ package tool
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
@@ -141,6 +139,7 @@ func (r *toolResource) Configure(_ context.Context, req resource.ConfigureReques
 
 // ValidateConfig surfaces a malformed `sources[].schema` at plan time rather
 // than letting BuildSources drop it silently.
+// provider-logic: K14
 func (r *toolResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg toolModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -264,16 +263,7 @@ func (r *toolResource) applyPlan(ctx context.Context, plan *toolModel) diag.Diag
 
 func (r *toolResource) deploy(ctx context.Context, plan toolModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal tool failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeTool)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTool, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy tool failed", err.Error())
 		return nil, diags

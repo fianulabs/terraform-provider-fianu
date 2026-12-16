@@ -37,22 +37,18 @@ package target
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/fianulabs/terraform-provider-fianu/internal/resources/base"
@@ -166,9 +162,6 @@ func environmentsAttribute() schema.ListNestedAttribute {
 	return schema.ListNestedAttribute{
 		MarkdownDescription: "Environments this target deploys into. At least one is required — the server rejects a target with none. Each entry takes an environment path or UUID; paths are resolved server-side at deploy time.",
 		Required:            true,
-		Validators: []validator.List{
-			listvalidator.SizeAtLeast(1),
-		},
 		NestedObject: schema.NestedAttributeObject{
 			Attributes: map[string]schema.Attribute{
 				"environment": schema.StringAttribute{
@@ -308,16 +301,7 @@ func (r *targetResource) applyPlan(ctx context.Context, plan *targetModel) diag.
 
 func (r *targetResource) deploy(ctx context.Context, plan targetModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal target failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeTarget)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeTarget, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy target failed", err.Error())
 		return nil, diags

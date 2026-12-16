@@ -1,0 +1,149 @@
+name: tag
+
+# Tags a main commit when the provider changed since the last tag. It starts
+# only after `ci` passed on that commit's push to main, so a failing test or
+# contract run stops the release. The tag push (made with the App token, so it
+# triggers workflows) starts `release`. There is no manual trigger, because it
+# would skip that check. To retry, re-run this workflow's run for the commit.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+# The bot App token pushes the tag. GITHUB_TOKEN only reads and opens the alert.
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  # Runs Go (schemadiff), so it holds only a read-only token. The bot key
+  # stays in `tag`, which runs no Go.
+  version:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      # The commit ci passed on. main may have moved on since.
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    outputs:
+      next: ${{ steps.next.outputs.next }}
+      sha: ${{ env.SHA }}
+    steps:
+      - name: Fail when the read-only App secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.F_GH_READ_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets."; exit 1; }
+
+      - name: Get read-only GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: read-token
+        with:
+          app-id: ${{ secrets.F_GH_READ_APP_ID }}
+          private-key: ${{ secrets.F_GH_READ_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            core
+            fior
+          permission-contents: read
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Go with private-module auth
+        uses: ./.github/actions/setup-go
+        with:
+          gh-access-token: ${{ steps.read-token.outputs.token }}
+
+      - name: Pick the next version
+        id: next
+        run: |
+          if [ -n "$(git tag --contains HEAD --list 'v*')" ]; then
+            echo "::notice::A later tag already contains $SHA. Nothing to tag."
+            exit 0
+          fi
+          last=$(git describe --tags --abbrev=0 --match 'v*')
+          if git diff --quiet "$last" HEAD -- go.mod go.sum main.go internal; then
+            echo "::notice::No provider change since $last. Nothing to tag."
+            exit 0
+          fi
+          # Tags before v0.8.0 have no schema/provider.json; their schema is
+          # kept as schema/baseline-<tag>.json.
+          old="$RUNNER_TEMP/old-schema.json"
+          if ! git show "$last:schema/provider.json" > "$old" 2>/dev/null; then
+            [ -f "schema/baseline-$last.json" ] || { echo "::error::$last has no schema/provider.json and there is no schema/baseline-$last.json"; exit 1; }
+            cp "schema/baseline-$last.json" "$old"
+          fi
+          class=$(go run ./tools/schemadiff "$old" schema/provider.json)
+          next=$(bash .github/scripts/next-version.sh "$last" "$class")
+          echo "::notice::$last -> $next (schema class: $class)"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+  tag:
+    needs: version
+    if: needs.version.outputs.next != ''
+    runs-on: ubuntu-latest
+    # The bot key lives only here: deployment branches = main.
+    environment: automation
+    steps:
+      - name: Fail when the bot secrets are not visible to this run
+        env: { APP_ID: "${{ secrets.BOT_APP_ID }}" }
+        run: test -n "$APP_ID" || { echo "::error::BOT_APP_ID is empty. It lives only in the automation environment, which admits main."; exit 1; }
+
+      - name: Get GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      # main, not the commit `version` names: `version` ran Go, so this job
+      # runs only scripts from main.
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          ref: main
+          fetch-depth: 0
+
+      - name: Push the tag
+        env:
+          NEXT: ${{ needs.version.outputs.next }}
+          SHA: ${{ needs.version.outputs.sha }}
+        run: |
+          # Accept only a commit on main, and a patch, minor or major successor
+          # of its last tag, worked out here without Go.
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$SHA' is not a commit sha"; exit 1; }
+          git merge-base --is-ancestor "$SHA" HEAD || { echo "::error::$SHA is not on main"; exit 1; }
+          last=$(git describe --tags --abbrev=0 --match 'v*' "$SHA")
+          allowed=$(for c in patch minor breaking; do bash .github/scripts/next-version.sh "$last" "$c"; done)
+          grep -qxF -- "$NEXT" <<<"$allowed" || { echo "::error::'$NEXT' is not a successor of $last ($(tr '\n' ' ' <<<"$allowed"))"; exit 1; }
+          git tag "$NEXT" "$SHA"
+          git push origin "refs/tags/$NEXT"
+
+  alert:
+    needs: [version, tag]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the alert script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Alert on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/alert.sh "tag on main failed" "$RUN_URL"

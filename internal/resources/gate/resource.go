@@ -37,12 +37,10 @@ package gate
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
-	fianu_types "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
@@ -412,21 +410,7 @@ func (r *gateResource) applyPlan(ctx context.Context, plan *gateModel, prior *ga
 // /api/entities/artifacts/deploy with EntityType=gate.
 func (r *gateResource) deployGate(ctx context.Context, plan gateModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entity := buildGateEntity(plan)
-	entityJSON, err := json.Marshal(entity)
-	if err != nil {
-		diags.AddError("marshal gate failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeGateControl)
-	path := plan.Path.ValueString()
-	deployReq := transportv1.DeployEntityFileRequest{
-		General: fianu_types.General{
-			EntityType: &entityTypeStr,
-			Path:       &path,
-		},
-	}
-	deployResp, err := r.client.DeployEntityFile(ctx, deployReq, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeGateControl, plan.Path.ValueString(), buildGateEntity(plan))
 	if err != nil {
 		diags.AddError("deploy gate failed", err.Error())
 		return nil, diags
@@ -443,20 +427,8 @@ func (r *gateResource) deployGatePolicy(ctx context.Context, plan *gateModel) (s
 	if diags.HasError() {
 		return "", diags
 	}
-	entityJSON, err := json.Marshal(entity)
-	if err != nil {
-		diags.AddError("marshal gate policy failed", err.Error())
-		return "", diags
-	}
-	entityTypeStr := string(db_vars.EntityTypePolicy)
 	policyPath := entity.Path
-	deployReq := transportv1.DeployEntityFileRequest{
-		General: fianu_types.General{
-			EntityType: &entityTypeStr,
-			Path:       &policyPath,
-		},
-	}
-	deployResp, err := r.client.DeployEntityFile(ctx, deployReq, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypePolicy, policyPath, entity)
 	if err != nil {
 		diags.AddError("deploy gate policy failed", err.Error())
 		return "", diags

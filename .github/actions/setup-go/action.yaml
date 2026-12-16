@@ -14,15 +14,22 @@ inputs:
   gh-access-token:
     description: GitHub App installation token with read access to fianulabs/core.
     required: true
+  cache:
+    description: >
+      Restore and save the Go module and build cache. A job that runs code
+      not yet reviewed on main must pass 'false', so it cannot write a cache
+      that a release build restores.
+    required: false
+    default: 'true'
 
 runs:
   using: composite
   steps:
     - name: Setup Go
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.26.2'
-        cache: true
+        go-version-file: go.mod
+        cache: ${{ inputs.cache }}
         cache-dependency-path: go.sum
 
     - name: Configure git for private Go modules

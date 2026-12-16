@@ -32,14 +32,19 @@ func formAttribute() schema.SingleNestedAttribute {
 				MarkdownDescription: "Path of the form, e.g. `fianu_form.vendor_review.path`. Resolved to the form's current active version at deploy time.",
 				Optional:            true,
 				Validators: []validator.String{
+					// provider-logic: K15
 					stringvalidator.LengthAtLeast(1),
+					// provider-logic: K15
 					stringvalidator.ExactlyOneOf(path.MatchRelative().AtParent().AtName("uuid")),
 				},
 			},
 			"uuid": schema.StringAttribute{
 				MarkdownDescription: "Entity UUID of the form, e.g. `fianu_form.vendor_review.uuid`. Alternative to `path`.",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
+				Validators: []validator.String{
+					// provider-logic: K15
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 		},
 	}

@@ -8,10 +8,11 @@ import (
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // `fianu_entities.PolicyAssetGroup` is the platform's one asset-matching
@@ -136,7 +137,7 @@ func CriteriaAttribute(scopeNoun string) schema.SingleNestedAttribute {
 		MarkdownDescription: "How the expressions combine. `AND` (all must match) or `OR` (any may match). Defaults to `AND`.",
 		Optional:            true,
 		Validators: []validator.String{
-			stringvalidator.OneOf("AND", "OR"),
+			movetocore.CombineWith(),
 		},
 	}
 	return schema.SingleNestedAttribute{

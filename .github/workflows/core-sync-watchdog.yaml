@@ -1,0 +1,37 @@
+name: core-sync-watchdog
+
+# Alerts when the path from production core to the Terraform Registry stalls:
+# no recent successful sync, a stale sync PR, or a tag with no release or no
+# Registry listing.
+on:
+  schedule:
+    - cron: '47 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the sync and release path
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if ! reasons=$(bash .github/scripts/sync-stale.sh); then
+            printf '%s\n' "$reasons"
+            bash .github/scripts/alert.sh "provider is behind production core" "$reasons"$'\n\n'"$RUN_URL"
+            exit 1
+          fi

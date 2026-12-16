@@ -81,6 +81,95 @@ func TestAccFianuControl_CreateReadDestroy(t *testing.T) {
 	}
 }
 
+// TestAccFianuControl_SendsOverwrite guards D6: without a deployment mode the
+// server applies a partial update, so an attribute removed from HCL stays set.
+// The second step removes description: the update must be an overwrite that
+// carries no description, and the plan after it must be empty.
+func TestAccFianuControl_SendsOverwrite(t *testing.T) {
+	stub := newConsoleStub(t)
+	defer stub.server.Close()
+
+	t.Setenv("TF_ACC", "1")
+	t.Setenv("FIANU_HOST", stub.server.URL+"/")
+	t.Setenv("FIANU_TOKEN", "test-bearer")
+
+	withoutDescription := strings.Replace(testAccConfigBasicControl, `description = "Acceptance-test fixture"`, "", 1)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{
+			{Config: testAccConfigBasicControl},
+			{
+				Config: withoutDescription,
+				Check: func(*terraform.State) error {
+					if got := stub.deploymentMode.Load(); got != transportv1.DeploymentModeOverwrite {
+						return fmt.Errorf("deploymentMode = %v, want %q", got, transportv1.DeploymentModeOverwrite)
+					}
+					c, _ := stub.capturedEntity.Load().(*fianu_entities.Control)
+					if c == nil || c.Detail.Control == nil {
+						return fmt.Errorf("no control captured from the update")
+					}
+					if d := c.Detail.Control.Description; d != nil && *d != "" {
+						return fmt.Errorf("update still sent description %q after it was removed from config", *d)
+					}
+					return nil
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+		},
+	})
+}
+
+// TestAccFianuControl_SendsConfigAsWritten guards against core's control
+// builder rewriting what the user wrote. A lowercase display_key must come
+// back unchanged, or apply fails with "inconsistent result". An asset with no
+// cardinality must go out as core's default, and a case with no enabled must
+// go out enabled, as the schema documents.
+func TestAccFianuControl_SendsConfigAsWritten(t *testing.T) {
+	stub := newConsoleStub(t)
+	defer stub.server.Close()
+
+	t.Setenv("TF_ACC", "1")
+	t.Setenv("FIANU_HOST", stub.server.URL+"/")
+	t.Setenv("FIANU_TOKEN", "test-bearer")
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Factories(),
+		Steps: []resource.TestStep{{
+			Config: `
+provider "fianu" {}
+
+resource "fianu_control" "example" {
+  path = "test.control.as_written"
+  name = "As Written"
+  detail = {
+    full_name   = "As Written"
+    display_key = "aswr"
+    assets      = [{ type = "module" }]
+    evaluation  = [{ type = "rule", content = "package rule" }]
+  }
+}
+`,
+			Check: resource.TestCheckResourceAttr("fianu_control.example", "detail.display_key", "aswr"),
+		}},
+	})
+
+	c, _ := stub.capturedEntity.Load().(*fianu_entities.Control)
+	if c == nil || c.Detail.Control == nil || len(c.Detail.Assets) != 1 || len(c.Detail.Evaluation) != 1 {
+		t.Fatalf("captured control = %+v, want one with control info, one asset and one case", c)
+	}
+	if got := c.Detail.Control.DisplayKey; got != "aswr" {
+		t.Errorf("wire displayKey = %q, want %q", got, "aswr")
+	}
+	if got := c.Detail.Assets[0].Cardinality; got != db_vars.CardinalityAll {
+		t.Errorf("wire cardinality = %q, want %q", got, db_vars.CardinalityAll)
+	}
+	if !c.Detail.Evaluation[0].Enabled {
+		t.Error("a case written without enabled went out disabled, but the schema says it defaults to true")
+	}
+}
+
 const testAccConfigBasicControl = `
 provider "fianu" {}
 
@@ -138,6 +227,9 @@ type consoleStub struct {
 	// from the X-Fianu-Raw-Content header on a /entities/artifacts/test call.
 	// Lets action-trigger tests assert which entity the action ran against.
 	capturedTestEntity atomic.Value // *fianu_entities.Control
+
+	// deploymentMode is the deploymentMode of the most recent deploy request.
+	deploymentMode atomic.Value // transportv1.DeploymentMode
 }
 
 func newConsoleStub(t *testing.T) *consoleStub {
@@ -152,6 +244,7 @@ func newConsoleStub(t *testing.T) *consoleStub {
 		// (for byte-for-byte assertions), and decoded Control (for shape
 		// assertions) out of the multipart form in one pass.
 		req, rawBytes, entity := decodeMultipartEntity(r)
+		stub.deploymentMode.Store(req.DeploymentMode)
 		path := ""
 		if req.General.Path != nil {
 			path = *req.General.Path
@@ -1095,8 +1188,8 @@ resource "fianu_control" "example" {
 }
 `
 
-// TestAccFianuControl_Approvals_RejectsUnknownAction proves enum typos and an
-// out-of-range max_assets fail at plan time.
+// TestAccFianuControl_Approvals_RejectsUnknownAction proves enum typos fail at
+// plan time, including a combine_with typo that core would read as AND.
 func TestAccFianuControl_Approvals_RejectsUnknownAction(t *testing.T) {
 	t.Setenv("TF_ACC", "1")
 	resource.Test(t, resource.TestCase{
@@ -1111,8 +1204,8 @@ func TestAccFianuControl_Approvals_RejectsUnknownAction(t *testing.T) {
 			ExpectError: regexp.MustCompile(`value must be one of`),
 		}, {
 			Config: fmt.Sprintf(testAccConfigControlApprovals,
-				`approvals = { rules = [{ id = "a", history = { scope = "asset", max_assets = 101 }, action = { type = "auto_approve" } }] }`),
-			ExpectError: regexp.MustCompile(`must be between\s+1 and 100`),
+				`approvals = { rules = [{ id = "a", criteria = { combine_with = "ANY", expressions = ["true"] }, action = { type = "auto_approve" } }] }`),
+			ExpectError: regexp.MustCompile(`combine_with value must be\s+one\s+of`),
 		}},
 	})
 }

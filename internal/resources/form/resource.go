@@ -34,12 +34,10 @@ import (
 	"fmt"
 	"net/http"
 
-	fianu "github.com/fianulabs/core/v2/external/db/types/fianu"
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
 	sdk "github.com/fianulabs/core/v2/external/pkg/sdk/v2"
 	transportv1 "github.com/fianulabs/core/v2/external/transport/http/v1"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -52,21 +50,6 @@ import (
 )
 
 const entityType = "form"
-
-// elementTypes is the set the server can actually construct. It is deliberately
-// narrower than the form_element_type SQL enum, which also lists `dropdown`:
-// FormElement.GetAsFormElementImpl has no case for DropdownMenu and returns
-// "unsupported form element type", so a dropdown fails inside InsertForm with
-// no attribute path attached. Enumerating the buildable set here turns that
-// into a plan-time error on the right line. Add `dropdown` when the server
-// grows an ElementDropdown, not before.
-var elementTypes = []string{
-	string(db_vars.TextInput),
-	string(db_vars.MultiLineInput),
-	string(db_vars.BooleanToggle),
-	string(db_vars.RadioButton),
-	string(db_vars.Checkboxes),
-}
 
 // Compile-time interface checks.
 var (
@@ -134,9 +117,6 @@ func detailAttribute() schema.SingleNestedAttribute {
 			"elements": schema.ListNestedAttribute{
 				MarkdownDescription: "The form's questions, in the order they are presented. **Order is meaningful**: the server assigns each element a `code` from its position, and answers are matched to questions by that code. Reordering elements renumbers them, which re-points any answers already collected — append rather than insert.",
 				Required:            true,
-				Validators: []validator.List{
-					listvalidator.SizeAtLeast(1),
-				},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
@@ -144,10 +124,17 @@ func detailAttribute() schema.SingleNestedAttribute {
 							Required:            true,
 						},
 						"type": schema.StringAttribute{
-							MarkdownDescription: "Element type. One of `text` (single line), `blob` (multi-line), `boolean` (toggle), `radio` (pick one), `checkbox` (pick many).",
+							MarkdownDescription: "Element type. One of `text` (single line), `blob` (multi-line), `boolean` (toggle), `radio` (pick one), `checkbox` (pick many), `dropdown`.",
 							Required:            true,
 							Validators: []validator.String{
-								stringvalidator.OneOf(elementTypes...),
+								stringvalidator.OneOf(
+									string(db_vars.TextInput),
+									string(db_vars.MultiLineInput),
+									string(db_vars.BooleanToggle),
+									string(db_vars.RadioButton),
+									string(db_vars.Checkboxes),
+									string(db_vars.DropdownMenu),
+								),
 							},
 						},
 						"required": schema.BoolAttribute{
@@ -191,6 +178,7 @@ func (r *formResource) Configure(_ context.Context, req resource.ConfigureReques
 // ValidateConfig catches a malformed `options` at plan time. Without it a
 // typo'd jsonencode deploys an element with no options at all, which surfaces
 // later as a question that silently accepts anything.
+// provider-logic: K14
 func (r *formResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var cfg formModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
@@ -325,16 +313,7 @@ func (r *formResource) applyPlan(ctx context.Context, plan *formModel) diag.Diag
 
 func (r *formResource) deploy(ctx context.Context, plan formModel) (*transportv1.DeployEntityFileResponse, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	entityJSON, err := json.Marshal(buildEntity(plan))
-	if err != nil {
-		diags.AddError("marshal form failed", err.Error())
-		return nil, diags
-	}
-	entityTypeStr := string(db_vars.EntityTypeForm)
-	entityPath := plan.Path.ValueString()
-	deployResp, err := r.client.DeployEntityFile(ctx, transportv1.DeployEntityFileRequest{
-		General: fianu.General{EntityType: &entityTypeStr, Path: &entityPath},
-	}, entityJSON, false)
+	deployResp, err := base.Deploy(ctx, r.client, db_vars.EntityTypeForm, plan.Path.ValueString(), buildEntity(plan))
 	if err != nil {
 		diags.AddError("deploy form failed", err.Error())
 		return nil, diags
@@ -360,6 +339,7 @@ func buildEntity(plan formModel) *fianu_entities.Form {
 	f.Path = plan.Path.ValueString()
 	f.Name = plan.Name.ValueString()
 	f.Type = db_vars.EntityTypeForm
+	// provider-logic: K18
 	f.Version.State = db_vars.EntityStatePublished
 	f.Version.Status = db_vars.EntityStatusActive
 

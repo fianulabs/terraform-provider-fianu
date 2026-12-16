@@ -56,6 +56,7 @@ func (criteriaShapeValidator) MarkdownDescription(ctx context.Context) string {
 		"must carry `asset.type`."
 }
 
+// provider-logic: D2
 func (criteriaShapeValidator) ValidateObject(ctx context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
 	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
 		return

@@ -339,6 +339,7 @@ func buildEntity(plan formModel) *fianu_entities.Form {
 	f.Path = plan.Path.ValueString()
 	f.Name = plan.Name.ValueString()
 	f.Type = db_vars.EntityTypeForm
+	// provider-logic: K18
 	f.Version.State = db_vars.EntityStatePublished
 	f.Version.Status = db_vars.EntityStatusActive
 

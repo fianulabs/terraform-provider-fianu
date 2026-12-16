@@ -40,6 +40,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/joshdk/go-junit"
+
+	"github.com/fianulabs/terraform-provider-fianu/internal/movetocore"
 )
 
 // Compile-time interface checks.
@@ -94,7 +96,7 @@ func (a *controlTestAction) Schema(_ context.Context, _ action.SchemaRequest, re
 				MarkdownDescription: "Entity type — defaults to `control`. Set to `gate_control` to test a gate's rules.",
 				Optional:            true,
 				Validators: []validator.String{
-					// provider-logic: K7
+					// provider-logic: K7 picks
 					stringvalidator.OneOf(string(db_vars.EntityTypeControl), string(db_vars.EntityTypeGateControl)),
 				},
 			},
@@ -106,16 +108,7 @@ func (a *controlTestAction) Schema(_ context.Context, _ action.SchemaRequest, re
 						"type": schema.StringAttribute{
 							Required: true,
 							Validators: []validator.String{
-								// provider-logic: K7
-								stringvalidator.OneOf(
-									string(pkgvariables.CRRule),
-									string(pkgvariables.CRRuleTest),
-									string(pkgvariables.CRDetail),
-									string(pkgvariables.CRDisplay),
-									string(pkgvariables.CRReport),
-									string(pkgvariables.CRInput),
-									string(pkgvariables.CRData),
-								),
+								movetocore.EvaluationCaseType(),
 							},
 						},
 						"engine":  schema.StringAttribute{Optional: true},

@@ -74,10 +74,10 @@ func Domains() validator.List {
 	return listvalidator.SizeAtLeast(1)
 }
 
-// EvaluationCaseType: core accepts all 10 ControlResource values, but only
-// these 7 are evaluation cases.
+// EvaluationCaseType: core accepts any ControlResource value, but only these 7
+// are evaluation cases. The fianu_control_test action uses it too.
 func EvaluationCaseType() validator.String {
-	// provider-logic: M1
+	// provider-logic: M1 omits CRDetailTest CRDisplayTest CROccCasePrefix CRPolicy CRPolicyCasePrefix
 	return stringvalidator.OneOf(
 		string(pkgvariables.CRRule),
 		string(pkgvariables.CRRuleTest),
@@ -121,6 +121,6 @@ func Note() validator.String {
 
 // IntegrationType: core does not check a source integration's type.
 func IntegrationType() validator.String {
-	// provider-logic: M1
+	// provider-logic: M1 picks
 	return stringvalidator.OneOf(string(db_vars.EntityTypePlatform), string(db_vars.EntityTypeTool))
 }

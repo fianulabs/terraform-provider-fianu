@@ -4,16 +4,19 @@
 package movetocore
 
 import (
-	"fmt"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
 
 	fianu_entities "github.com/fianulabs/core/v2/external/db/types/fianu/entities"
 	db_vars "github.com/fianulabs/core/v2/external/db/variables"
+	"github.com/fianulabs/core/v2/external/pkg/approvals"
 	pkgvariables "github.com/fianulabs/core/v2/external/pkg/variables"
 )
 
@@ -30,33 +33,44 @@ func TestCoreStillLacksRule(t *testing.T) {
 				return &fianu_entities.PolicyAssetGroup{CombineWith: c, Asset: &fianu_entities.CriteriaAssetScope{Type: "repository"}}
 			}
 			requireCoreLacks(t, group("AND"), group("ANY"))
-			rule := func(c string) any {
-				return control(func(e *fianu_entities.Control) {
-					e.Detail.Approvals = &fianu_entities.Approvals{Rules: []fianu_entities.ApprovalRule{{
-						ID: "r", Name: "r", Criteria: &fianu_entities.ApprovalCriteria{CombineWith: c},
-					}}}
-				})
+			rules := func(c string) *fianu_entities.Approvals {
+				return &fianu_entities.Approvals{Rules: []fianu_entities.ApprovalRule{{
+					ID: "r", Name: "r", Criteria: &fianu_entities.ApprovalCriteria{CombineWith: c},
+					Action: fianu_entities.ApprovalAction{Type: fianu_entities.ApprovalActionAutoApprove},
+				}}}
 			}
-			requireCoreLacks(t, rule("AND"), rule("ANY"))
+			inControl := func(c string) any {
+				return control(func(e *fianu_entities.Control) { e.Detail.Approvals = rules(c) })
+			}
+			requireCoreLacks(t, inControl("AND"), inControl("ANY"))
+			// Core checks approvals on save with approvals.Validate, not Control.IsValid.
+			requireCoreLacks(t,
+				func() error { return approvals.Validate(rules("AND")) },
+				func() error { return approvals.Validate(rules("ANY")) })
 		},
 		"ApprovalEnabled": func(t *testing.T) {
 			a, err := fianu_entities.DecodeApprovals([]byte(`{"rules":[{"id":"r","name":"r"}]}`))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if a.Rules[0].Enabled {
+			c := control(func(e *fianu_entities.Control) { e.Detail.Approvals = a }).(*fianu_entities.Control)
+			c.Defaults()
+			if c.Detail.Approvals.Rules[0].Enabled {
 				t.Error("core now defaults an approval rule's enabled to true. Delete ApprovalEnabled and its M1 entry.")
 			}
 		},
 		"ProtectionLevel": func(t *testing.T) {
-			c := fianu_entities.GateCheck{}
-			if c.Validate() != nil {
+			// Core validates a gate through GateDetail, which validates each check.
+			d := &fianu_entities.GateDetail{Checks: []fianu_entities.GateCheck{{}}}
+			if d.Validate() != nil {
 				return
 			}
-			if got := ProtectionLevel(""); string(c.ProtectionLevel) == got {
+			level, got := string(d.Checks[0].ProtectionLevel), ProtectionLevel("")
+			switch level {
+			case got:
 				t.Errorf("core now defaults an empty protectionLevel to %q. Delete ProtectionLevel and its M1 entry.", got)
-			} else {
-				t.Errorf("core now defaults an empty protectionLevel to %q, but the provider sends %q, so Terraform and `fianu console deploy` disagree.", c.ProtectionLevel, got)
+			default:
+				t.Errorf("core now accepts an empty protectionLevel and keeps %q, but the provider sends %q, so Terraform and `fianu console deploy` disagree.", level, got)
 			}
 		},
 		"PathLength": func(t *testing.T) {
@@ -144,8 +158,9 @@ func TestCoreStillLacksRule(t *testing.T) {
 }
 
 // requireCoreLacks fails when core treats bad differently from good, which
-// means core now checks the rule. It passes when core declares no IsValid or
-// Validate on the type, because then core cannot check anything yet.
+// means core now checks the rule. good and bad are entities, or funcs that
+// call the core check. It passes when core declares no IsValid or Validate on
+// the entity or its Detail, because then core cannot check anything yet.
 func requireCoreLacks(t *testing.T, good, bad any) {
 	t.Helper()
 	g, ok := coreResult(good)
@@ -160,14 +175,29 @@ func requireCoreLacks(t *testing.T, good, bad any) {
 	}
 }
 
+// coreResult runs every core check on v: a func's result, or the IsValid or
+// Validate method of v and of its Detail field, since core declares some on
+// the Detail type, such as GateDetail.Validate.
 func coreResult(v any) (error, bool) {
-	switch x := v.(type) {
-	case interface{ IsValid() error }:
-		return x.IsValid(), true
-	case interface{ Validate() error }:
-		return x.Validate(), true
+	targets := []any{v}
+	if r := reflect.ValueOf(v); r.Kind() == reflect.Pointer && r.Elem().Kind() == reflect.Struct {
+		if d := r.Elem().FieldByName("Detail"); d.IsValid() {
+			targets = append(targets, d.Addr().Interface())
+		}
 	}
-	return nil, false
+	var errs []error
+	ok := false
+	for _, x := range targets {
+		switch x := x.(type) {
+		case func() error:
+			errs, ok = append(errs, x()), true
+		case interface{ IsValid() error }:
+			errs, ok = append(errs, x.IsValid()), true
+		case interface{ Validate() error }:
+			errs, ok = append(errs, x.Validate()), true
+		}
+	}
+	return errors.Join(errs...), ok
 }
 
 func control(f func(*fianu_entities.Control)) any {
@@ -205,21 +235,31 @@ func domain(scheme string) fianu_entities.InstanceDomain {
 	return fianu_entities.InstanceDomain{Host: "h", Scheme: scheme, Designation: "api"}
 }
 
-// exportedFuncs lists the rules in movetocore.go, so a new rule without a case fails.
+// exportedFuncs lists the rules in every non-test file of this package, so a
+// new rule without a case fails.
 func exportedFuncs(t *testing.T) []string {
 	t.Helper()
-	f, err := parser.ParseFile(token.NewFileSet(), "movetocore.go", nil, 0)
+	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out []string
-	for _, d := range f.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok && fn.Name.IsExported() {
-			out = append(out, fn.Name.Name)
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.IsExported() {
+				out = append(out, fn.Name.Name)
+			}
 		}
 	}
 	if len(out) == 0 {
-		t.Fatal(fmt.Errorf("no rules found in movetocore.go"))
+		t.Fatal("no rules found in this package")
 	}
 	return out
 }

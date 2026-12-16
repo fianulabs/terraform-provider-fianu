@@ -3,13 +3,13 @@ name: tag
 # Tags a main commit when the provider changed since the last tag. It starts
 # only after `ci` passed on that commit's push to main, so a failing test or
 # contract run stops the release. The tag push (made with the App token, so it
-# triggers workflows) starts `release`.
+# triggers workflows) starts `release`. There is no manual trigger, because it
+# would skip that check. To retry, re-run this workflow's run for the commit.
 on:
   workflow_run:
     workflows: [ci]
     types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 # The bot App token pushes the tag. GITHUB_TOKEN only reads and opens the alert.
 permissions:
@@ -24,11 +24,11 @@ jobs:
   # Runs Go (schemadiff), so it holds only a read-only token. The bot key
   # stays in `tag`, which runs no Go.
   version:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     env:
       # The commit ci passed on. main may have moved on since.
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
     outputs:
       next: ${{ steps.next.outputs.next }}
       sha: ${{ env.SHA }}
@@ -106,11 +106,13 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
 
-      - name: Checkout
+      # main, not the commit `version` names: `version` ran Go, so this job
+      # runs only scripts from main.
+      - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
-          ref: ${{ needs.version.outputs.sha }}
+          ref: main
           fetch-depth: 0
 
       - name: Push the tag
@@ -118,13 +120,13 @@ jobs:
           NEXT: ${{ needs.version.outputs.next }}
           SHA: ${{ needs.version.outputs.sha }}
         run: |
-          # `version` ran Go, so accept only a patch, minor or major successor
-          # of the last tag, worked out here without Go.
-          last=$(git describe --tags --abbrev=0 --match 'v*')
+          # Accept only a commit on main, and a patch, minor or major successor
+          # of its last tag, worked out here without Go.
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$SHA' is not a commit sha"; exit 1; }
+          git merge-base --is-ancestor "$SHA" HEAD || { echo "::error::$SHA is not on main"; exit 1; }
+          last=$(git describe --tags --abbrev=0 --match 'v*' "$SHA")
           allowed=$(for c in patch minor breaking; do bash .github/scripts/next-version.sh "$last" "$c"; done)
           grep -qxF -- "$NEXT" <<<"$allowed" || { echo "::error::'$NEXT' is not a successor of $last ($(tr '\n' ' ' <<<"$allowed"))"; exit 1; }
-          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$SHA' is not a commit sha"; exit 1; }
-          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
           git tag "$NEXT" "$SHA"
           git push origin "refs/tags/$NEXT"
 

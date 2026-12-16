@@ -123,8 +123,9 @@ func TestAccFianuControl_SendsOverwrite(t *testing.T) {
 
 // TestAccFianuControl_SendsConfigAsWritten guards against core's control
 // builder rewriting what the user wrote. A lowercase display_key must come
-// back unchanged, or apply fails with "inconsistent result", and an asset
-// with no cardinality must go out as core's default.
+// back unchanged, or apply fails with "inconsistent result". An asset with no
+// cardinality must go out as core's default, and a case with no enabled must
+// go out enabled, as the schema documents.
 func TestAccFianuControl_SendsConfigAsWritten(t *testing.T) {
 	stub := newConsoleStub(t)
 	defer stub.server.Close()
@@ -146,6 +147,7 @@ resource "fianu_control" "example" {
     full_name   = "As Written"
     display_key = "aswr"
     assets      = [{ type = "module" }]
+    evaluation  = [{ type = "rule", content = "package rule" }]
   }
 }
 `,
@@ -154,14 +156,17 @@ resource "fianu_control" "example" {
 	})
 
 	c, _ := stub.capturedEntity.Load().(*fianu_entities.Control)
-	if c == nil || c.Detail.Control == nil || len(c.Detail.Assets) != 1 {
-		t.Fatalf("captured control = %+v, want one with control info and one asset", c)
+	if c == nil || c.Detail.Control == nil || len(c.Detail.Assets) != 1 || len(c.Detail.Evaluation) != 1 {
+		t.Fatalf("captured control = %+v, want one with control info, one asset and one case", c)
 	}
 	if got := c.Detail.Control.DisplayKey; got != "aswr" {
 		t.Errorf("wire displayKey = %q, want %q", got, "aswr")
 	}
 	if got := c.Detail.Assets[0].Cardinality; got != db_vars.CardinalityAll {
 		t.Errorf("wire cardinality = %q, want %q", got, db_vars.CardinalityAll)
+	}
+	if !c.Detail.Evaluation[0].Enabled {
+		t.Error("a case written without enabled went out disabled, but the schema says it defaults to true")
 	}
 }
 

@@ -78,6 +78,7 @@ func (r *podResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 	// primary key. Changing any of them addresses a different row, so each
 	// requires replacement — otherwise an update would write a new pod and
 	// silently orphan the old one.
+	// provider-logic: K11
 	requiresReplace := []planmodifier.String{stringplanmodifier.RequiresReplace()}
 
 	resp.Schema = schema.Schema{

@@ -113,6 +113,7 @@ func (r *notificationResource) Metadata(_ context.Context, req resource.Metadata
 func (r *notificationResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	// The (entity_uuid, type, key) triple is the pod's server-side primary
 	// key — changing any of them addresses a different row.
+	// provider-logic: K11
 	requiresReplace := []planmodifier.String{stringplanmodifier.RequiresReplace()}
 
 	resp.Schema = schema.Schema{

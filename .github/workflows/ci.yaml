@@ -237,3 +237,26 @@ jobs:
           FIANU_CLIENT_SECRET: ${{ secrets.FIANU_CLIENT_SECRET }}
           FIANU_TOKEN_URL: ${{ secrets.FIANU_TOKEN_URL }}
         run: FIANU_CONTRACT=1 TF_ACC=1 go test -count=1 ./internal/contract
+
+  # A red ci on main stops `tag`, which then skips its own alert, so the
+  # release would stall without a word.
+  alert:
+    needs: [build, lint, test, docs, contract]
+    if: failure() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the alert script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Alert on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/alert.sh "ci on main failed" "$RUN_URL"

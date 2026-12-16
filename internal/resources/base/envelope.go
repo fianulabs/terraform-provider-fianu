@@ -68,7 +68,8 @@ func EnvelopeAttributes() map[string]schema.Attribute {
 		"path": schema.StringAttribute{
 			MarkdownDescription: "Human-readable entity key (slug). Immutable — changing this forces replacement.",
 			Required:            true,
-			PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			// provider-logic: K3
+			PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			Validators: []validator.String{
 				movetocore.PathLength(),
 			},

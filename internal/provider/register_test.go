@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ const corePrefix = "github.com/fianulabs/core/"
 
 var (
 	registerRow = regexp.MustCompile(`(?m)^\| \*\*([A-Z][0-9]+)\*\* \|[^|]*\| ([^|]*)\|`)
-	markerRe    = regexp.MustCompile(`^//\s*provider-logic:\s*(\S+)\s*$`)
+	markerRe    = regexp.MustCompile(`^//\s*provider-logic:\s*(\S+)(\s+omits(?:\s+\S+)+|\s+picks)?\s*$`)
 	versionElem = regexp.MustCompile(`^v[0-9]+$`)
 	// ruleMethods are methods that hold provider-side validation, defaults or plan logic.
 	ruleMethods = regexp.MustCompile(`^(ValidateConfig|ValidateResource|ConfigValidators|ModifyPlan|(Validate|PlanModify|Default)(String|Object|List|Int64|Int32|Float64|Float32|Bool|Map|Set|Number|Dynamic))$`)
@@ -34,11 +35,15 @@ var (
 // `// provider-logic: <ID>` comment on the line above, naming a register row.
 // An M1 marker must be in internal/movetocore.
 // It flags:
-//   - a call into a terraform-plugin-framework-validators package or a schema
-//     default package, unless every argument is built only from core values;
+//   - a call into a terraform-plugin-framework-validators package, a schema
+//     default package or a schema plan modifier package, other than
+//     UseStateForUnknown, unless every argument is built only from core values;
 //   - any other use of such a function, such as storing it in a variable;
 //   - a OneOf whose arguments are core constants of one type, when core
-//     declares more constants of that type than the call lists;
+//     declares more constants of that type than the call lists, unless its
+//     marker ends `omits <Const> ...` naming exactly the constants left out,
+//     so a constant core adds later still fails, or ends `picks` for a few
+//     values of a broad type, such as two of core's entity types;
 //   - a ValidateConfig, ValidateResource, ConfigValidators, ModifyPlan,
 //     Validate<Type>, PlanModify<Type> or Default<Type> method.
 func TestValidatorsComeFromCore(t *testing.T) {
@@ -65,7 +70,7 @@ func TestValidatorsComeFromCore(t *testing.T) {
 			return err
 		}
 
-		markers := map[int]string{}
+		markers := map[int][]string{} // line -> marker ID, then "picks" or "omits" and its constants
 		for _, cg := range f.Comments {
 			for _, c := range cg.List {
 				m := markerRe.FindStringSubmatch(c.Text)
@@ -73,7 +78,7 @@ func TestValidatorsComeFromCore(t *testing.T) {
 					continue
 				}
 				pos := fset.Position(c.Pos())
-				markers[pos.Line] = m[1]
+				markers[pos.Line] = append([]string{m[1]}, strings.Fields(m[2])...)
 				if !rows[m[1]] {
 					t.Errorf("%s: marker %s is not a row in docs/provider-logic.md", pos, m[1])
 				}
@@ -104,11 +109,21 @@ func TestValidatorsComeFromCore(t *testing.T) {
 				}
 				called[n.Fun.(*ast.SelectorExpr)] = true
 				switch {
+				case strings.HasSuffix(name, ".UseStateForUnknown"):
+					// Keeps a computed value across plans: state bookkeeping, not a rule.
 				case wrapper(n, rules):
 				case !fromCore(n, core):
 					need(n, name+" with an argument that is not built only from core values")
-				case consts.narrows(n, core.paths):
-					need(n, name+" that lists fewer of a core type's constants than core declares")
+				default:
+					left := consts.omitted(n, core.paths)
+					if len(left) == 0 {
+						break
+					}
+					pos := fset.Position(n.Pos())
+					mk := markers[pos.Line-1]
+					if len(mk) < 2 || mk[1] != "picks" && strings.Join(mk[1:], " ") != "omits "+strings.Join(left, " ") {
+						t.Errorf("%s: %s leaves out core constants %s. Add them, or end its marker with `omits %s`", pos, name, strings.Join(left, " "), strings.Join(left, " "))
+					}
 				}
 			case *ast.SelectorExpr:
 				if x, ok := n.X.(*ast.Ident); ok && rules[x.Name] && !called[n] {
@@ -208,15 +223,16 @@ type coreImports struct {
 }
 
 // importNames returns the file's core imports, and the local names of its
-// validator and schema default imports.
+// validator, schema default and schema plan modifier imports.
 func importNames(f *ast.File) (coreImports, map[string]bool) {
 	core := coreImports{names: map[string]bool{}, paths: map[string]string{}}
 	rules := map[string]bool{}
 	for _, imp := range f.Imports {
 		p, _ := strconv.Unquote(imp.Path.Value)
 		isCore := strings.HasPrefix(p, corePrefix)
+		schemaPkg := strings.TrimPrefix(p, "github.com/hashicorp/terraform-plugin-framework/resource/schema/")
 		isRule := strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework-validators/") ||
-			strings.HasPrefix(p, "github.com/hashicorp/terraform-plugin-framework/resource/schema/") && strings.HasSuffix(p, "default")
+			schemaPkg != p && (strings.HasSuffix(schemaPkg, "default") || strings.HasSuffix(schemaPkg, "planmodifier") && schemaPkg != "planmodifier")
 		if !isCore && !isRule {
 			continue
 		}
@@ -256,40 +272,42 @@ func newCoreConsts(t *testing.T) *coreConsts {
 	return &coreConsts{dir: strings.TrimSpace(string(out)), types: map[string]map[string]string{}}
 }
 
-// narrows reports whether c lists only string(<core pkg>.<Const>) arguments of
-// one type, and core declares more constants of that type.
-func (cc *coreConsts) narrows(c *ast.CallExpr, paths map[string]string) bool {
+// omitted returns, sorted, the constants core declares of a type that c leaves
+// out, when c lists only string(<core pkg>.<Const>) arguments of that one type.
+func (cc *coreConsts) omitted(c *ast.CallExpr, paths map[string]string) []string {
 	var pkg, typ string
 	listed := map[string]bool{}
 	for _, a := range c.Args {
 		conv, ok := a.(*ast.CallExpr)
 		if !ok || len(conv.Args) != 1 {
-			return false
+			return nil
 		}
 		sel, ok := conv.Args[0].(*ast.SelectorExpr)
 		if !ok {
-			return false
+			return nil
 		}
 		x, ok := sel.X.(*ast.Ident)
 		if !ok || paths[x.Name] == "" {
-			return false
+			return nil
 		}
 		types := cc.load(paths[x.Name])
 		if pkg != "" && (pkg != paths[x.Name] || typ != types[sel.Sel.Name]) {
-			return false
+			return nil
 		}
 		pkg, typ = paths[x.Name], types[sel.Sel.Name]
 		listed[sel.Sel.Name] = true
 	}
 	if typ == "" {
-		return false
+		return nil
 	}
+	var left []string
 	for name, ty := range cc.types[pkg] {
 		if ty == typ && !listed[name] {
-			return true
+			left = append(left, name)
 		}
 	}
-	return false
+	sort.Strings(left)
+	return left
 }
 
 // load parses a core package and returns const name -> declared type name.

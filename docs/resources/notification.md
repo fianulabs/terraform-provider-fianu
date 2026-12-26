@@ -41,7 +41,7 @@ resource "fianu_notification" "sast_failures" {
 
 - `enabled` (Boolean) Turns this notification on for this entity.
 - `entity_uuid` (String) UUID of the control or gate these notifications are configured on (e.g., `fianu_control.sast.uuid`).
-- `type` (String) The notification bucket to configure. One of: `notification_assets_scope_updated`, `notification_attestation_failure`, `notification_blocking`, `notification_exception_expiring`, `notification_gate_paused`, `notification_gate_readiness`, `notification_gate_structure_change`, `notification_governance_change`, `notification_persistent_failure`, `notification_repeated_exception`, `notification_scm_pull_request`, `notification_trend_degradation`, `notification_trend_improvement`.
+- `type` (String) The notification bucket to configure. One of: `notification_assets_scope_updated`, `notification_attestation_failure`, `notification_blocking`, `notification_exception_expiring`, `notification_gate_activated`, `notification_gate_paused`, `notification_gate_readiness`, `notification_gate_structure_change`, `notification_governance_change`, `notification_persistent_failure`, `notification_repeated_exception`, `notification_scm_pull_request`, `notification_trend_degradation`, `notification_trend_improvement`.
 
 ### Optional
 
@@ -52,7 +52,7 @@ resource "fianu_notification" "sast_failures" {
 - `muted` (Boolean) Force-disables delivery regardless of broader scopes. An absolute veto — a mute at any scope wins over an enable at every other.
 - `muted_until` (String) Timed mute, RFC3339. Muted while now is before this instant, then auto-clears with no write. A past value reads as not muted.
 - `params` (Attributes) Type-specific tuning knobs. Each field applies to a subset of buckets; anything left unset falls back to the engine default. (see [below for nested schema](#nestedatt--params))
-- `recipients` (List of String) Role-scoped audiences to notify. One or more of: `asset_owner`, `control_approver`, `control_manager`, `control_owner`, `gate_approver`, `gate_manager`, `gate_owner`. Roles resolve against the entity at delivery time, so a notification on a control can target the control's, the containing gate's, or the asset's audience.
+- `recipients` (List of String) Role-scoped audiences to notify. One or more of: `asset_owner`, `control_approver`, `control_manager`, `control_member`, `control_owner`, `gate_approver`, `gate_manager`, `gate_member`, `gate_owner`. Roles resolve against the entity at delivery time, so a notification on a control can target the control's, the containing gate's, or the asset's audience.
 - `rules` (Attributes) Restricts which assets this notification fires for. Omit to fire for every asset in the entity's scope. Same shape as `fianu_policy` variation criteria and `fianu_gate` check matching — a CEL expression group, a reference to existing `fianu_index` entities, or a bare asset type. (see [below for nested schema](#nestedatt--rules))
 - `urgency` (Number) Urgency level, 1 (lowest) to 5 (highest). Omit to inherit from a broader scope or the type default.
 

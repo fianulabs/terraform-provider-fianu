@@ -38,7 +38,7 @@ jobs:
         run: test -n "$APP_ID" || { echo "::error::F_GH_READ_APP_ID is empty. Add this repo to the read-only App's org secrets."; exit 1; }
 
       - name: Get read-only GitHub App token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: read-token
         with:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}
@@ -176,7 +176,7 @@ jobs:
         run: test -n "$APP_ID" || { echo "::error::BOT_APP_ID is empty. It lives only in the automation environment, which admits main."; exit 1; }
 
       - name: Get GitHub App token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           app-id: ${{ secrets.BOT_APP_ID }}
@@ -190,7 +190,7 @@ jobs:
       # version that prepare reports.
       - name: Get read-only GitHub App token
         if: needs.prepare.outputs.bump == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: read-token
         with:
           app-id: ${{ secrets.F_GH_READ_APP_ID }}

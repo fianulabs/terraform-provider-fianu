@@ -2097,9 +2097,11 @@
           "asset_owner",
           "control_approver",
           "control_manager",
+          "control_member",
           "control_owner",
           "gate_approver",
           "gate_manager",
+          "gate_member",
           "gate_owner"
         ]
       },
@@ -2163,6 +2165,7 @@
           "notification_attestation_failure",
           "notification_blocking",
           "notification_exception_expiring",
+          "notification_gate_activated",
           "notification_gate_paused",
           "notification_gate_readiness",
           "notification_gate_structure_change",
